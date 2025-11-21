@@ -61,6 +61,7 @@ export default function Iconografia() {
   const [view, setView] = useState("LOADING");
   const [showTutorial, setShowTutorial] = useState(false);
   const [showAvatarSelector, setShowAvatarSelector] = useState(false);
+  const [dingInfo, setDingInfo] = useState(null);
   
   const hasAutoJoinedRef = useRef(false);
 
@@ -140,7 +141,7 @@ export default function Iconografia() {
     });
 
     socket.on('ding_activated', ({ activatedBy }) => {
-      // Efeito de confete/som
+      setDingInfo({ activatedBy, at: Date.now() });
     });
 
     socket.on('timer_update', ({ timer }) => {
@@ -568,7 +569,8 @@ export default function Iconografia() {
                 sendChatMessage={sendChatMessage}
                 activateDing={activateDing}
                 clearBoard={clearBoard}
-                setShowTutorial={setShowTutorial} // Passando a prop para abrir o tutorial
+                setShowTutorial={setShowTutorial}
+                dingInfo={dingInfo}
             />
         )}
 

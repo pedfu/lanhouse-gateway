@@ -12,7 +12,8 @@ export default function GameBoard({
   sendChatMessage, 
   activateDing,
   clearBoard,
-  setShowTutorial // Nova prop para abrir o tutorial
+  setShowTutorial,
+  dingInfo
 }) {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedTool, setSelectedTool] = useState(null);
@@ -20,6 +21,7 @@ export default function GameBoard({
   const [showReplay, setShowReplay] = useState(false);
   const [replayIndex, setReplayIndex] = useState(0);
   const [masterCursors, setMasterCursors] = useState({});
+  const [dingMessage, setDingMessage] = useState(null);
   const chatEndRef = useRef(null);
   const boardRef = useRef(null);
 
@@ -42,6 +44,15 @@ export default function GameBoard({
       });
     }
   }, [isMaster]);
+
+  // Feedback visual para o Ding!
+  useEffect(() => {
+    if (!dingInfo) return;
+    const activator = players.find(p => p.id === dingInfo.activatedBy);
+    setDingMessage(`${activator?.nickname || 'Um mestre'} ativou o Ding!`);
+    const timeout = setTimeout(() => setDingMessage(null), 3000);
+    return () => clearTimeout(timeout);
+  }, [dingInfo, players]);
 
   // Replay da linha de raciocínio
   const startReplay = () => {
@@ -96,7 +107,12 @@ export default function GameBoard({
   const displayTokens = showReplay ? getReplayTokens() : (gameState.boardState || []);
 
   return (
-    <div className="flex-1 flex flex-col gap-4">
+    <div className="flex-1 flex flex-col gap-4 relative">
+      {dingMessage && (
+        <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-yellow-300 text-yellow-900 font-bold px-4 py-2 rounded shadow-lg z-40 animate-pulse">
+          🔔 {dingMessage}
+        </div>
+      )}
       {/* Status Bar */}
       <div className="bg-white border-2 border-black p-4 rounded-lg flex items-center justify-between">
         <div className="flex items-center gap-4">
