@@ -12,6 +12,13 @@ export default function RoundEnd({ gameState, user, players, nextRound }) {
         <div className="mb-6">
           <Trophy size={64} className="mx-auto text-yellow-500 mb-4" />
           <h2 className="text-4xl font-bold mb-2">Rodada Finalizada!</h2>
+          
+          {gameState.winReason && (
+            <p className="text-lg text-gray-600 mb-2 font-bold bg-gray-100 inline-block px-4 py-1 rounded-full">
+              {gameState.winReason}
+            </p>
+          )}
+
           {winner && (
             <p className="text-2xl text-gray-700">
               <span className="font-bold text-blue-600">{winner.nickname}</span> acertou!

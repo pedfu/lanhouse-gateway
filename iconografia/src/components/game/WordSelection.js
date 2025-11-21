@@ -52,20 +52,32 @@ export default function WordSelection({ gameState, user, players, voteWord }) {
             }`}>
               <div className="text-center space-y-4">
                 <div className="text-4xl font-bold">{difficultyName}</div>
-                <div className="text-2xl font-bold text-gray-800">{option.text}</div>
-                <div className="text-sm text-gray-500">{option.category}</div>
-                
-                {!hasVoted ? (
-                  <Button
-                    onClick={() => handleVote(difficultyKey)}
-                    className="w-full"
-                    variant={difficultyKey === 'HARD' ? 'primary' : 'secondary'}
-                  >
-                    Votar
-                  </Button>
+                {isMaster ? (
+                  <>
+                    <div className="text-2xl font-bold text-gray-800">{option.text}</div>
+                    <div className="text-sm text-gray-500">{option.category}</div>
+                  </>
                 ) : (
-                  <div className="text-sm text-gray-600">
-                    Você votou: {selectedDifficulty === difficultyKey ? '✓' : ''}
+                  <div className="text-sm text-gray-500">Detalhes secretos para os Mestres</div>
+                )}
+                
+                {isMaster ? (
+                  !hasVoted ? (
+                    <Button
+                      onClick={() => handleVote(difficultyKey)}
+                      className="w-full"
+                      variant={difficultyKey === 'HARD' ? 'primary' : 'secondary'}
+                    >
+                      Votar
+                    </Button>
+                  ) : (
+                    <div className="text-sm text-gray-600">
+                      Você votou: {selectedDifficulty === difficultyKey ? '✓' : ''}
+                    </div>
+                  )
+                ) : (
+                  <div className="text-sm text-gray-500 italic">
+                    Aguardando mestres...
                   </div>
                 )}
                 

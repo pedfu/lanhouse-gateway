@@ -74,6 +74,7 @@ const levenshteinDistance = (str1, str2) => {
 function getPublicGameState(room) {
   const safeRoom = { ...room };
   delete safeRoom.players;
+  delete safeRoom.timerInterval;
   return safeRoom;
 }
 
@@ -116,6 +117,10 @@ module.exports = (io, conceptRooms) => {
         players: {},
         chatMessages: [],
         round: 1,
+        timer: 0,
+        roundStartTime: 0,
+        maxRoundTime: 240, // 4 minutos em segundos
+        timerInterval: null,
         createdAt: Date.now()
       };
 
@@ -204,9 +209,13 @@ module.exports = (io, conceptRooms) => {
         return;
       }
 
-      // Selecionar 2 jogadores como "Mestres dos Ícones" (vizinhos virtuais)
+      // Resetar status de mestre para todos
+      Object.values(room.players).forEach(p => p.isMaster = false);
+
+      // Selecionar mestres (1 se apenas 2 jogadores, senão 2)
+      const numMasters = playerIds.length === 2 ? 1 : 2;
       const shuffled = [...playerIds].sort(() => Math.random() - 0.5);
-      room.currentTeam = shuffled.slice(0, 2);
+      room.currentTeam = shuffled.slice(0, numMasters);
       
       // Marcar como mestres
       room.currentTeam.forEach(id => {
@@ -235,18 +244,26 @@ module.exports = (io, conceptRooms) => {
     // Votar na palavra
     socket.on('vote_word', ({ roomCode, userId, difficulty }) => {
       const room = conceptRooms[roomCode];
+
       if (!room || room.status !== "CHOOSING_WORD") return;
+
+      if (!room.currentTeam.includes(userId)) {
+          return; // Apenas mestres podem votar
+      }
 
       room.wordVotes[userId] = difficulty;
 
-      // Verificar se todos votaram (ou se os mestres votaram)
-      const mastersVoted = room.currentTeam.every(id => room.wordVotes[id]);
-      const allVoted = Object.keys(room.players).every(id => room.wordVotes[id]);
+      const masters = room.currentTeam;
+      const mastersVoted = masters.every(id => room.wordVotes[id]);
 
-      if (mastersVoted || allVoted) {
+      if (mastersVoted) {
         // Escolher palavra baseada nos votos (prioridade para dificuldade maior)
         const voteCounts = { EASY: 0, MEDIUM: 0, HARD: 0 };
-        Object.values(room.wordVotes).forEach(v => voteCounts[v]++);
+        // Contar apenas votos dos mestres para garantir
+        masters.forEach(id => {
+            const vote = room.wordVotes[id];
+            if (vote) voteCounts[vote]++;
+        });
         
         let selectedDifficulty = 'HARD';
         if (voteCounts.HARD === 0 && voteCounts.MEDIUM > 0) selectedDifficulty = 'MEDIUM';
@@ -257,6 +274,27 @@ module.exports = (io, conceptRooms) => {
         room.status = "PLAYING";
         room.boardState = [];
         room.placedOrder = [];
+        room.tokensPlaced = 0; // Contador de dicas
+        room.roundStartTime = Date.now();
+        
+        // Iniciar Timer
+        if (room.timerInterval) clearInterval(room.timerInterval);
+        room.timer = room.maxRoundTime;
+        
+        room.timerInterval = setInterval(() => {
+          room.timer = Math.max(0, room.timer - 1);
+          conceptNamespace.to(roomCode).emit('timer_update', { timer: room.timer, roomCode });
+
+          if (room.timer <= 0) {
+            clearInterval(room.timerInterval);
+            room.status = "ROUND_END";
+            room.winner = null;
+            room.winReason = "O tempo acabou! Ninguém acertou.";
+            conceptNamespace.to(roomCode).emit('game_state_update', {
+              gameState: getPublicGameState(room)
+            });
+          }
+        }, 1000);
       }
 
       conceptNamespace.to(roomCode).emit('game_state_update', {
@@ -292,6 +330,7 @@ module.exports = (io, conceptRooms) => {
 
       room.boardState.push(token);
       room.placedOrder.push({ ...token, order: room.placedOrder.length + 1 });
+      room.tokensPlaced = (room.tokensPlaced || 0) + 1;
 
       conceptNamespace.to(roomCode).emit('token_placed', token);
       conceptNamespace.to(roomCode).emit('game_state_update', {
@@ -342,6 +381,15 @@ module.exports = (io, conceptRooms) => {
       const room = conceptRooms[roomCode];
       if (!room) return;
 
+      // Bloquear chat dos mestres (exceto se quiserem dar dicas escritas, mas a regra é não falar)
+      // Vamos permitir visualização, mas impedir que o sistema considere como tentativa de acerto
+      // Ou bloquear totalmente o envio. O user pediu: "mestres não deveriam poder digitar e acertar"
+      if (room.currentTeam.includes(userId)) {
+         // Se quiser bloquear envio: 
+         // return; 
+         // Mas talvez queiram conversar? Vamos permitir chat mas NÃO validar acerto.
+      }
+
       const player = room.players[userId];
       if (!player) return;
 
@@ -350,30 +398,57 @@ module.exports = (io, conceptRooms) => {
         userId,
         playerName: player.nickname,
         text,
-        timestamp: Date.now()
+        timestamp: Date.now(),
+        isMaster: room.currentTeam.includes(userId)
       };
 
       room.chatMessages.push(message);
+      conceptNamespace.to(roomCode).emit('chat_message', message);
+
+      // Se for mestre, não valida acerto
+      if (room.currentTeam.includes(userId)) return;
 
       // Verificar se acertou a palavra
       const isCorrect = isCloseMatch(text, room.currentWord.text);
       if (isCorrect && normalizeString(text) === normalizeString(room.currentWord.text)) {
         // Acerto exato - fim da rodada
+        if (room.timerInterval) clearInterval(room.timerInterval);
+        
         room.status = "ROUND_END";
-        player.totalScore += 2;
+        
+        // Cálculo de Pontuação Dinâmica
+        // Base: 10 pts. Reduz 1 pt a cada 3 dicas (tokensPlaced). Mínimo 2 pts.
+        const penalty = Math.floor((room.tokensPlaced || 0) / 3);
+        let scoreBase = Math.max(2, 10 - penalty);
+        
+        // Pontos para o vencedor
+        player.totalScore += scoreBase;
+        player.score = scoreBase; // Score da rodada
+        
+        // Pontos para os mestres (metade do score, mín 1)
+        const masterScore = Math.max(1, Math.floor(scoreBase / 2));
         room.currentTeam.forEach(id => {
           if (room.players[id]) {
-            room.players[id].totalScore += 1;
+            room.players[id].totalScore += masterScore;
+            room.players[id].score = masterScore;
           }
         });
+        
         room.winner = userId;
-        room.winReason = `${player.nickname} acertou a palavra!`;
+        room.winReason = `${player.nickname} acertou a palavra! (+${scoreBase} pts)`;
 
         ensureValidScores(room);
         conceptNamespace.to(roomCode).emit('round_ended', {
           winner: player.nickname,
-          word: room.currentWord.text
+          word: room.currentWord.text,
+          score: scoreBase
         });
+        
+        conceptNamespace.to(roomCode).emit('game_state_update', {
+            gameState: getPublicGameState(room),
+            players: Object.values(room.players).sort((a, b) => a.joinedAt - b.joinedAt)
+        });
+
       } else if (isCloseMatch(text, room.currentWord.text)) {
         // Quase lá - notificar mestres
         conceptNamespace.to(roomCode).emit('close_guess', {
@@ -381,12 +456,6 @@ module.exports = (io, conceptRooms) => {
           guess: text
         });
       }
-
-      conceptNamespace.to(roomCode).emit('chat_message', message);
-      conceptNamespace.to(roomCode).emit('game_state_update', {
-        gameState: getPublicGameState(room),
-        players: Object.values(room.players).sort((a, b) => a.joinedAt - b.joinedAt)
-      });
     });
 
     // Botão "Ding!" (Quase lá)
@@ -425,10 +494,14 @@ module.exports = (io, conceptRooms) => {
       });
 
       // Selecionar novos mestres
-      room.currentTeam = [
-        playerIds[nextIndex],
-        playerIds[(nextIndex + 1) % playerIds.length]
-      ];
+      // Ajuste para modo 2 jogadores
+      const numMasters = playerIds.length === 2 ? 1 : 2;
+      
+      room.currentTeam = [];
+      for(let i=0; i<numMasters; i++) {
+          const idx = (nextIndex + i) % playerIds.length;
+          room.currentTeam.push(playerIds[idx]);
+      }
 
       room.currentTeam.forEach(id => {
         if (room.players[id]) {
@@ -442,6 +515,9 @@ module.exports = (io, conceptRooms) => {
       room.placedOrder = [];
       room.wordVotes = {};
       room.chatMessages = [];
+      room.tokensPlaced = 0;
+      if (room.timerInterval) clearInterval(room.timerInterval);
+      room.timer = 0;
       room.round += 1;
 
       // Gerar novas opções de palavras

@@ -143,6 +143,10 @@ export default function Iconografia() {
       // Efeito de confete/som
     });
 
+    socket.on('timer_update', ({ timer }) => {
+      setGameState(prev => prev ? { ...prev, timer } : prev);
+    });
+
     socket.on('error', (data) => {
       setError(data.message);
     });
@@ -157,6 +161,7 @@ export default function Iconografia() {
       socket.off('close_guess');
       socket.off('round_ended');
       socket.off('ding_activated');
+      socket.off('timer_update');
       socket.off('error');
     };
   }, []);

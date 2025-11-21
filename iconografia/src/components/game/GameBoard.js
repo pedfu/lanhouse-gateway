@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Card, Button, Input } from '../UIComponents';
 import { ICONS, CATEGORIES, TOKEN_COLORS, TOKEN_TYPES } from '../../utils/constants';
-import { Bell, Send, RotateCcw, Trash2, Play, HelpCircle } from 'lucide-react';
+import { Bell, Send, RotateCcw, Trash2, Play, HelpCircle, Clock } from 'lucide-react';
 
 export default function GameBoard({ 
   gameState, 
@@ -75,6 +75,11 @@ export default function GameBoard({
   const handleChatSubmit = (e) => {
     e.preventDefault();
     if (!chatInput.trim()) return;
+    if (isMaster) {
+      alert("Mestres não podem dar dicas pelo chat!");
+      setChatInput('');
+      return;
+    }
     sendChatMessage(chatInput.trim());
     setChatInput('');
   };
@@ -111,8 +116,25 @@ export default function GameBoard({
               })}
             </div>
           </div>
+          
+          {/* Palavra Secreta (Só para Mestres) */}
+          {isMaster && gameState.currentWord && (
+            <div className="bg-yellow-100 border-2 border-yellow-400 px-4 py-2 rounded flex flex-col items-center">
+              <span className="text-xs text-yellow-800 font-bold uppercase">Palavra Secreta</span>
+              <span className="font-bold text-lg">{gameState.currentWord.text}</span>
+            </div>
+          )}
         </div>
+
         <div className="text-right flex items-center gap-3">
+          {/* Timer */}
+          <div className="flex items-center gap-1 bg-gray-100 px-3 py-1 rounded border border-gray-300">
+            <Clock size={16} className={gameState.timer < 30 ? "text-red-500 animate-pulse" : "text-gray-600"} />
+            <span className={`font-mono font-bold ${gameState.timer < 30 ? "text-red-600" : "text-gray-800"}`}>
+              {Math.floor((gameState.timer || 0) / 60)}:{((gameState.timer || 0) % 60).toString().padStart(2, '0')}
+            </span>
+          </div>
+
           <button
             onClick={() => setShowTutorial(true)}
             className="flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-800 transition-colors bg-blue-50 px-2 py-1 rounded border border-blue-200"
