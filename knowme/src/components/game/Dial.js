@@ -45,20 +45,6 @@ const Dial = ({
         
         let angle = Math.atan2(dy, dx) * 180 / Math.PI;
         
-        // Angle is -180 (left) to 0 (right) usually for upper semicircle in canvas coords?
-        // Math.atan2(y,x):
-        // Left (-1, 0) -> 180 or -180
-        // Top (0, -1) -> -90
-        // Right (1, 0) -> 0
-        
-        // We want 0-100 mapped to Left-Right.
-        // Left should be 0 value. Right should be 100 value.
-        // Left is 180 deg. Right is 0 deg.
-        
-        // Convert atan2 result to 0-180 range
-        // Atan2 returns -180 to 180.
-        // Top half is negative Y, so angle is -180 to 0.
-        
         let displayAngle;
         if (angle < 0) displayAngle = -angle; // 0 (right) to 180 (left)
         else displayAngle = 0; // Clamp bottom half
@@ -69,10 +55,6 @@ const Dial = ({
         }
 
         // Map Angle (0-180) to Value (100-0)
-        // Angle 180 (Left) -> Val 0
-        // Angle 0 (Right) -> Val 100
-        // Val = (180 - Angle) / 180 * 100
-        
         const newVal = Math.round(((180 - displayAngle) / 180) * 100);
         onGuessChange(Math.max(0, Math.min(100, newVal)));
     };
@@ -104,24 +86,17 @@ const Dial = ({
     const renderScoreZones = () => {
         if (!showTarget || targetPosition === undefined || targetPosition === null) return null;
 
-        // Zones widths (total width in value units)
-        // 4pts: +/- 2 -> width 4
-        // 3pts: +/- 5 -> width 10
-        // 2pts: +/- 10 -> width 20
-        
         // We draw from back to front (largest to smallest)
         const zones = [
-            { width: 20, color: "#fcd34d", pts: 2 }, // Yellow-300
+            { width: 20, color: "#facc15", pts: 2 }, // Yellow-400
             { width: 10, color: "#f97316", pts: 3 }, // Orange-500
             { width: 4, color: "#ef4444", pts: 4 }   // Red-500
         ];
 
         return zones.map((zone, idx) => {
-            // Calculate start and end angles
             const startVal = targetPosition - (zone.width / 2);
             const endVal = targetPosition + (zone.width / 2);
             
-            // Clamp
             const startAngle = valueToAngle(Math.max(0, startVal));
             const endAngle = valueToAngle(Math.min(100, endVal));
 
@@ -137,7 +112,7 @@ const Dial = ({
                 "L", centerX, centerY
             ].join(" ");
 
-            return <path key={idx} d={d} fill={zone.color} stroke="none" />;
+            return <path key={idx} d={d} fill={zone.color} stroke="none" opacity="0.9" />;
         });
     };
 
@@ -154,9 +129,9 @@ const Dial = ({
                 {/* Background Semicircle */}
                 <path 
                     d="M 40 200 A 160 160 0 0 1 360 200" 
-                    fill="#e5e7eb" 
-                    stroke="#9ca3af" 
-                    strokeWidth="2"
+                    fill="#1e293b" // Slate-800
+                    stroke="#475569" // Slate-600
+                    strokeWidth="4"
                 />
                 
                 {/* Score Zones */}
@@ -165,7 +140,7 @@ const Dial = ({
                 {/* Ticks */}
                 {[0, 25, 50, 75, 100].map(v => {
                      const pos = polarToCartesian(centerX, centerY, 170, valueToAngle(v));
-                     return <text key={v} x={pos.x} y={pos.y} textAnchor="middle" className="text-xs fill-gray-500 font-bold">{v}%</text>;
+                     return <text key={v} x={pos.x} y={pos.y} textAnchor="middle" className="text-xs fill-slate-400 font-bold">{v}%</text>;
                 })}
 
                 {/* User Needle */}
@@ -175,30 +150,24 @@ const Dial = ({
                         <line 
                             x1={centerX} y1={centerY} 
                             x2={centerX} y2={centerY - radius - 20} 
-                            stroke="#dc2626" 
+                            stroke="#22d3ee" // Cyan-400
                             strokeWidth="4" 
                             strokeLinecap="round"
+                            className="filter drop-shadow-[0_0_5px_rgba(34,211,238,0.8)]"
                         />
                         {/* Needle Head */}
-                        <circle cx={centerX} cy={centerY - radius - 20} r="6" fill="#dc2626" />
+                        <circle cx={centerX} cy={centerY - radius - 20} r="6" fill="#22d3ee" />
                     </g>
                 )}
                 
                 {/* Other Players Needles (Ghosted/Smaller) */}
                 {Object.entries(guesses).map(([pid, val]) => {
-                     // Don't show user's own guess again if handled above
-                     // But here guesses usually contains everyone.
-                     // If Reveal phase, show all. If Guessing phase, maybe hide others?
-                     // Usually in Wavelength you DON'T see others' guesses until reveal.
-                     // BUT prompt says: "Após confirmar, a frase... visible a todos... outros jogadores vão pegar uma roleta... Após jogadores confirmarem (todos), as escolhas são reveladas"
-                     // So during guessing, you don't see others.
-                     // The parent component controls what is passed in `guesses`.
                      return (
-                        <g key={pid} transform={`rotate(${valueToAngle(val) - 90}, ${centerX}, ${centerY})`} opacity="0.6">
+                        <g key={pid} transform={`rotate(${valueToAngle(val) - 90}, ${centerX}, ${centerY})`} opacity="0.4">
                             <line 
                                 x1={centerX} y1={centerY} 
                                 x2={centerX} y2={centerY - radius - 10} 
-                                stroke="#3b82f6" 
+                                stroke="#94a3b8" // Slate-400
                                 strokeWidth="2" 
                                 strokeDasharray="4"
                             />
@@ -207,11 +176,10 @@ const Dial = ({
                 })}
                 
                 {/* Pivot */}
-                <circle cx={centerX} cy={centerY} r="10" fill="#374151" />
+                <circle cx={centerX} cy={centerY} r="12" fill="#0f172a" stroke="#475569" strokeWidth="2" />
             </svg>
         </div>
     );
 };
 
 export default Dial;
-

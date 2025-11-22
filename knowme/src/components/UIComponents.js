@@ -1,13 +1,13 @@
 import React from 'react';
 
 export const Button = ({ children, onClick, disabled, variant = "primary", className = "" }) => {
-  const baseStyle = `px-6 py-3 font-bold uppercase tracking-widest transition-all transform border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-50 disabled:cursor-not-allowed disabled:active:translate-x-0 disabled:active:translate-y-0 disabled:active:shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]`;
+  const baseStyle = `px-6 py-3 font-bold uppercase tracking-widest transition-all transform border-2 rounded shadow-lg active:translate-y-[1px] active:shadow-none disabled:opacity-50 disabled:cursor-not-allowed`;
 
   const variants = {
-    primary: "bg-black text-white hover:bg-gray-800",
-    secondary: "bg-white text-black hover:bg-gray-100",
-    danger: "bg-[#8b0000] text-white hover:bg-red-900",
-    success: "bg-green-600 text-white hover:bg-green-700"
+    primary: "bg-cyan-600 border-cyan-500 text-white hover:bg-cyan-500 shadow-cyan-900/50",
+    secondary: "bg-slate-700 border-slate-600 text-white hover:bg-slate-600 shadow-slate-900/50",
+    danger: "bg-red-600 border-red-500 text-white hover:bg-red-500 shadow-red-900/50",
+    success: "bg-green-600 border-green-500 text-white hover:bg-green-500 shadow-green-900/50"
   };
 
   return (
@@ -25,13 +25,12 @@ export const Input = ({ value, onChange, placeholder, maxLength, id, type = "tex
     onChange={onChange}
     placeholder={placeholder}
     maxLength={maxLength}
-    className={`w-full bg-transparent border-b-2 border-black px-2 py-2 text-xl font-mono outline-none placeholder-gray-500 focus:border-blue-600 transition-colors ${className}`}
+    className={`w-full bg-slate-700 border-2 border-slate-600 px-4 py-2 rounded text-lg font-sans outline-none text-white placeholder-slate-400 focus:border-cyan-500 focus:shadow-[0_0_10px_rgba(34,211,238,0.3)] transition-all ${className}`}
   />
 );
 
 export const Card = ({ children, className = "" }) => (
-  <div className={`bg-white border-2 border-black p-6 shadow-[6px_6px_0px_0px_rgba(0,0,0,0.1)] ${className}`}>
+  <div className={`bg-slate-800 border-2 border-slate-700 rounded-xl p-6 shadow-xl ${className}`}>
     {children}
   </div>
 );
-

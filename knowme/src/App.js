@@ -29,6 +29,7 @@ import { saveEmailToLocalStorage, getSavedEmail, clearSavedEmail } from './utils
 
 import AuthScreen from './components/auth/AuthScreen';
 import LobbyMenu from './components/lobby/LobbyMenu';
+import Lobby from './components/lobby/Lobby';
 import TutorialModal from './components/common/TutorialModal';
 import AvatarSelector from './components/common/AvatarSelector';
 import Dial from './components/game/Dial';
@@ -459,10 +460,10 @@ export default function KnowMe() {
   }
 
   if (!gameState) return (
-    <div className="h-screen flex items-center justify-center animate-pulse">
+    <div className="h-screen flex items-center justify-center animate-pulse text-white">
       <div className="text-center">
         <Lightbulb size={48} className="mx-auto mb-4 animate-bounce" />
-        <p className="text-xl font-bold">Carregando...</p>
+        <p className="text-xl font-bold">Sintonizando...</p>
       </div>
     </div>
   );
@@ -474,19 +475,19 @@ export default function KnowMe() {
   return (
     <div className={`min-h-screen ${THEME.bg} ${THEME.text} ${THEME.fontParams} flex flex-col`}>
       {/* HEADER */}
-      <header className="bg-white border-b-2 border-black p-4 flex justify-between items-center shadow-sm sticky top-0 z-50">
+      <header className="bg-slate-800 border-b-2 border-slate-700 p-4 flex justify-between items-center shadow-sm sticky top-0 z-50">
         <div className="flex items-center gap-2">
-           <Lightbulb className="w-6 h-6" />
-           <span className="font-bold text-xl hidden sm:inline">KnowMe</span>
+           <Lightbulb className="w-6 h-6 text-cyan-400" />
+           <span className="font-black text-xl hidden sm:inline tracking-tighter">Know<span className="text-cyan-400">Me</span></span>
         </div>
         <div className="flex items-center gap-4">
-           <div className="bg-black text-white px-3 py-1 font-bold text-sm rounded-sm shadow-[2px_2px_0px_0px_rgba(0,0,0,0.2)]">
+           <div className="bg-slate-900 text-cyan-400 border border-cyan-500 px-3 py-1 font-bold text-sm rounded-sm shadow-[0_0_10px_rgba(34,211,238,0.2)]">
              SALA: {roomCode}
            </div>
            <div className="relative">
              <button
                onClick={copyRoomLink}
-               className="flex items-center gap-1 px-3 py-1 border border-blue-600 bg-blue-50 text-blue-700 rounded hover:bg-blue-100 transition-colors font-bold text-xs"
+               className="flex items-center gap-1 px-3 py-1 border border-slate-600 bg-slate-700 text-slate-300 rounded hover:bg-slate-600 transition-colors font-bold text-xs"
                title="Copiar link para convidar jogadores"
              >
                <Share2 size={14} />
@@ -496,7 +497,7 @@ export default function KnowMe() {
            <div className="flex gap-2">
              <button 
                onClick={leaveGame}
-               className="text-xs px-2 py-1 border border-orange-600 bg-orange-50 text-orange-700 rounded hover:bg-orange-100 transition-colors font-bold"
+               className="text-xs px-2 py-1 border border-red-900 bg-red-900/20 text-red-400 rounded hover:bg-red-900/40 transition-colors font-bold"
              >
                Sair
              </button>
@@ -508,83 +509,14 @@ export default function KnowMe() {
         
         {/* --- FASE: LOBBY --- */}
         {gameState.status === "LOBBY" && (
-            <div className="space-y-6">
-                <div className="bg-white border-2 border-black p-6 rounded shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                     <h2 className="text-2xl font-black mb-4 flex items-center gap-2">
-                        <Users />
-                        Lobby
-                     </h2>
-                     
-                     {/* Mode Selector (Host Only) */}
-                     {gameState.hostId === user.uid && (
-                         <div className="mb-6 p-4 bg-gray-50 border border-gray-200 rounded">
-                             <h3 className="font-bold mb-2">Modo de Jogo:</h3>
-                             <div className="flex gap-4">
-                                 <button 
-                                    onClick={() => setMode('SINGLE')}
-                                    className={`flex-1 py-2 font-bold border-2 rounded ${gameState.mode === 'SINGLE' ? 'bg-blue-100 border-blue-600 text-blue-800' : 'bg-white border-gray-300 text-gray-500'}`}
-                                 >
-                                     Individual
-                                 </button>
-                                 <button 
-                                    onClick={() => setMode('TEAM')}
-                                    className={`flex-1 py-2 font-bold border-2 rounded ${gameState.mode === 'TEAM' ? 'bg-green-100 border-green-600 text-green-800' : 'bg-white border-gray-300 text-gray-500'}`}
-                                 >
-                                     Equipes
-                                 </button>
-                             </div>
-                         </div>
-                     )}
-                     
-                     {/* Player List / Team List */}
-                     {gameState.mode === 'SINGLE' ? (
-                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-6">
-                             {players.map(p => (
-                                 <div key={p.id} className="flex items-center gap-2 p-2 border border-gray-200 rounded bg-white">
-                                     <img src={`https://api.dicebear.com/7.x/notionists/svg?seed=${p.avatar}`} className="w-8 h-8 rounded-full bg-gray-100" alt="avatar" />
-                                     <span className="font-bold truncate">{p.nickname}</span>
-                                 </div>
-                             ))}
-                         </div>
-                     ) : (
-                         <div className="grid grid-cols-2 gap-6 mb-6">
-                             {[1, 2].map(teamId => (
-                                 <div key={teamId} className="border-2 border-black rounded p-4 bg-gray-50">
-                                     <div className="flex justify-between items-center mb-4">
-                                         <h3 className="font-black text-lg">Equipe {teamId}</h3>
-                                         <button 
-                                            onClick={() => switchTeam(teamId)}
-                                            className="text-xs bg-white border border-black px-2 py-1 rounded hover:bg-gray-100"
-                                            disabled={myTeam === teamId}
-                                         >
-                                            Entrar
-                                         </button>
-                                     </div>
-                                     <div className="space-y-2">
-                                         {players.filter(p => p.team === teamId).map(p => (
-                                             <div key={p.id} className="flex items-center gap-2 p-2 bg-white border border-gray-200 rounded shadow-sm">
-                                                 <img src={`https://api.dicebear.com/7.x/notionists/svg?seed=${p.avatar}`} className="w-6 h-6 rounded-full bg-gray-100" alt="avatar" />
-                                                 <span className="font-bold text-sm truncate">{p.nickname}</span>
-                                             </div>
-                                         ))}
-                                     </div>
-                                 </div>
-                             ))}
-                         </div>
-                     )}
-                     
-                     {/* Start Button */}
-                     {gameState.hostId === user.uid ? (
-                        <Button onClick={startGame} className="w-full py-4 text-xl bg-green-500 hover:bg-green-600 text-white border-black">
-                            Iniciar Jogo
-                        </Button>
-                     ) : (
-                        <div className="text-center text-gray-500 font-bold animate-pulse">
-                            Aguardando o host iniciar...
-                        </div>
-                     )}
-                </div>
-            </div>
+            <Lobby 
+                gameState={gameState}
+                players={players}
+                user={user}
+                copyRoomLink={copyRoomLink}
+                copySuccess={copySuccess}
+                startGame={startGame}
+            />
         )}
 
         {/* --- FASE: SETUP (MASTER PICKS CARD) --- */}
@@ -592,27 +524,27 @@ export default function KnowMe() {
             <div className="text-center space-y-8">
                 {isMaster ? (
                     <>
-                        <h2 className="text-2xl font-black">Você é o Mestre!</h2>
-                        <p className="text-lg">Gire a roleta (automático) e escolha uma carta:</p>
+                        <h2 className="text-2xl font-black text-white">Você é o Mestre!</h2>
+                        <p className="text-lg text-slate-400">Gire a roleta (automático) e escolha uma carta:</p>
                         
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             {gameState.cardOptions.map((card, idx) => (
                                 <button 
                                     key={idx}
                                     onClick={() => selectCard(idx)}
-                                    className="p-6 border-2 border-black rounded bg-white hover:bg-blue-50 transition-colors shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col items-center gap-2"
+                                    className="p-6 border-2 border-slate-600 rounded bg-slate-800 hover:border-cyan-500 transition-colors shadow-lg flex flex-col items-center gap-2 group"
                                 >
-                                    <span className="text-xl font-bold text-blue-600">{card.left}</span>
-                                    <span className="text-gray-400 font-bold">vs</span>
-                                    <span className="text-xl font-bold text-red-600">{card.right}</span>
+                                    <span className="text-xl font-bold text-cyan-400 group-hover:text-cyan-300">{card.left}</span>
+                                    <span className="text-slate-500 font-bold text-xs">VS</span>
+                                    <span className="text-xl font-bold text-red-400 group-hover:text-red-300">{card.right}</span>
                                 </button>
                             ))}
                         </div>
                     </>
                 ) : (
                     <div className="flex flex-col items-center justify-center h-64">
-                        <User size={64} className="mb-4 text-gray-300" />
-                        <p className="text-xl font-bold">O Mestre está escolhendo uma carta...</p>
+                        <User size={64} className="mb-4 text-slate-600 animate-pulse" />
+                        <p className="text-xl font-bold text-slate-400">O Mestre está escolhendo uma frequência...</p>
                     </div>
                 )}
             </div>
@@ -622,18 +554,18 @@ export default function KnowMe() {
         {gameState.status === "CLUE_WRITING" && (
             <div className="text-center space-y-8">
                 {isMaster ? (
-                    <div className="max-w-md mx-auto w-full bg-white p-6 rounded border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                        <h2 className="text-2xl font-black mb-4">Dê uma dica!</h2>
+                    <div className="max-w-md mx-auto w-full bg-slate-800 p-6 rounded border-2 border-slate-600 shadow-xl">
+                        <h2 className="text-2xl font-black mb-4 text-white">Dê uma dica!</h2>
                         
                         {/* Dial Preview for Master */}
                         <div className="mb-6">
-                             <p className="text-sm text-gray-500 mb-2">O alvo está aqui:</p>
+                             <p className="text-sm text-slate-400 mb-2">O alvo está aqui:</p>
                              <Dial targetPosition={gameState.targetPosition} showTarget={true} isInteractive={false} />
                         </div>
 
                         <div className="flex items-center justify-between mb-4 font-bold text-lg">
-                             <span className="text-blue-600">{gameState.selectedCard.left}</span>
-                             <span className="text-red-600">{gameState.selectedCard.right}</span>
+                             <span className="text-cyan-400">{gameState.selectedCard.left}</span>
+                             <span className="text-red-400">{gameState.selectedCard.right}</span>
                         </div>
 
                         <input 
@@ -641,22 +573,22 @@ export default function KnowMe() {
                             value={clueInput}
                             onChange={(e) => setClueInput(e.target.value)}
                             placeholder="Escreva sua dica aqui..."
-                            className="w-full p-3 border-2 border-black rounded mb-4 font-bold text-lg"
+                            className={`w-full p-3 border-2 border-slate-600 bg-slate-900 text-white rounded mb-4 font-bold text-lg focus:border-cyan-500 outline-none`}
                             autoFocus
                         />
-                        <Button onClick={submitClue} className="w-full bg-black text-white">
-                            Confirmar Dica
+                        <Button onClick={submitClue} className="w-full">
+                            Transmitir Dica
                         </Button>
                     </div>
                 ) : (
                     <div className="flex flex-col items-center justify-center h-64">
-                        <p className="text-xl font-bold mb-4">O Mestre está pensando em uma dica...</p>
+                        <p className="text-xl font-bold mb-4 text-slate-400">O Mestre está formulando uma dica...</p>
                         {/* Show Card Concepts */}
                         {gameState.selectedCard && (
                             <div className="flex items-center gap-4 opacity-50">
-                                <span className="text-xl font-bold">{gameState.selectedCard.left}</span>
-                                <span className="text-sm">vs</span>
-                                <span className="text-xl font-bold">{gameState.selectedCard.right}</span>
+                                <span className="text-xl font-bold text-cyan-400">{gameState.selectedCard.left}</span>
+                                <span className="text-sm text-slate-500">vs</span>
+                                <span className="text-xl font-bold text-red-400">{gameState.selectedCard.right}</span>
                             </div>
                         )}
                     </div>
@@ -668,11 +600,11 @@ export default function KnowMe() {
         {gameState.status === "GUESSING" && (
             <div className="space-y-8">
                 <div className="text-center">
-                    <h2 className="text-3xl font-black mb-2">"{gameState.clue}"</h2>
+                    <h2 className="text-4xl font-black mb-2 text-white tracking-tight">"{gameState.clue}"</h2>
                     <div className="flex justify-center items-center gap-8 text-xl font-bold mb-8">
-                        <span className="text-blue-600">{gameState.selectedCard.left}</span>
-                        <span className="text-gray-300">◄ ---------------- ►</span>
-                        <span className="text-red-600">{gameState.selectedCard.right}</span>
+                        <span className="text-cyan-400">{gameState.selectedCard.left}</span>
+                        <span className="text-slate-600 text-sm">◄ ---------------- ►</span>
+                        <span className="text-red-400">{gameState.selectedCard.right}</span>
                     </div>
                 </div>
 
@@ -687,18 +619,18 @@ export default function KnowMe() {
                 {!isMaster && (
                     <div className="text-center mt-8">
                         {(gameState.mode === 'SINGLE' || isMyTeamTurn) ? (
-                            <Button onClick={confirmGuess} className="bg-black text-white px-8 py-3 text-lg shadow-[4px_4px_0px_0px_rgba(0,0,0,0.5)]">
-                                Confirmar Palpite
+                            <Button onClick={confirmGuess} className="px-8 py-3 text-lg shadow-[0_0_20px_rgba(34,211,238,0.3)]">
+                                Confirmar Sintonização
                             </Button>
                         ) : (
-                            <p className="font-bold text-gray-500">Aguarde a outra equipe jogar.</p>
+                            <p className="font-bold text-slate-500">Aguarde a transmissão da outra equipe.</p>
                         )}
                     </div>
                 )}
                 
                 {isMaster && (
-                    <div className="text-center mt-4 text-gray-500 font-bold">
-                        Aguardando palpites...
+                    <div className="text-center mt-4 text-slate-500 font-bold animate-pulse">
+                        Aguardando sintonização...
                     </div>
                 )}
             </div>
@@ -708,11 +640,11 @@ export default function KnowMe() {
         {(gameState.status === "REVEAL" || gameState.status === "ROUND_END") && (
             <div className="space-y-8">
                 <div className="text-center">
-                    <h2 className="text-3xl font-black mb-2">"{gameState.clue}"</h2>
+                    <h2 className="text-4xl font-black mb-2 text-white">"{gameState.clue}"</h2>
                     <div className="flex justify-center items-center gap-8 text-xl font-bold mb-8">
-                        <span className="text-blue-600">{gameState.selectedCard.left}</span>
-                        <span className="text-gray-300">◄ ---------------- ►</span>
-                        <span className="text-red-600">{gameState.selectedCard.right}</span>
+                        <span className="text-cyan-400">{gameState.selectedCard.left}</span>
+                        <span className="text-slate-600 text-sm">◄ ---------------- ►</span>
+                        <span className="text-red-400">{gameState.selectedCard.right}</span>
                     </div>
                 </div>
 
@@ -725,23 +657,23 @@ export default function KnowMe() {
                 />
                 
                 <div className="text-center">
-                     <h3 className="text-2xl font-bold mb-4">Pontuação</h3>
+                     <h3 className="text-2xl font-bold mb-4 text-white">Pontuação</h3>
                      {gameState.mode === 'SINGLE' ? (
                          <div className="flex flex-wrap justify-center gap-4">
                              {players.sort((a,b) => b.score - a.score).map(p => (
-                                 <div key={p.id} className={`p-4 border-2 border-black rounded bg-white ${p.score > 0 ? 'shadow-[4px_4px_0px_0px_#22c55e]' : ''}`}>
-                                     <div className="font-bold">{p.nickname}</div>
-                                     <div className="text-2xl">{p.score > 0 ? `+${p.score}` : '0'}</div>
-                                     <div className="text-xs text-gray-500">Total: {p.totalScore}</div>
+                                 <div key={p.id} className={`p-4 border-2 border-slate-700 rounded bg-slate-800 ${p.score > 0 ? 'border-green-500 shadow-[0_0_10px_rgba(34,197,94,0.3)]' : ''}`}>
+                                     <div className="font-bold text-white">{p.nickname}</div>
+                                     <div className={`text-2xl ${p.score > 0 ? 'text-green-400' : 'text-slate-500'}`}>{p.score > 0 ? `+${p.score}` : '0'}</div>
+                                     <div className="text-xs text-slate-500 font-mono">Total: {p.totalScore}</div>
                                  </div>
                              ))}
                          </div>
                      ) : (
                          <div className="flex justify-center gap-8">
                              {[1, 2].map(id => (
-                                 <div key={id} className="p-6 border-2 border-black rounded bg-white">
-                                     <div className="text-xl font-bold">Equipe {id}</div>
-                                     <div className="text-4xl font-black text-blue-600">{gameState.teams[id].score}</div>
+                                 <div key={id} className="p-6 border-2 border-slate-600 rounded bg-slate-800">
+                                     <div className="text-xl font-bold text-white">Equipe {id}</div>
+                                     <div className="text-4xl font-black text-cyan-400">{gameState.teams[id].score}</div>
                                  </div>
                              ))}
                          </div>
@@ -750,7 +682,7 @@ export default function KnowMe() {
 
                 {gameState.hostId === user.uid && (
                     <div className="text-center mt-8">
-                        <Button onClick={nextRound} className="bg-black text-white px-8 py-3 text-lg">
+                        <Button onClick={nextRound} className="px-8 py-3 text-lg">
                             Próxima Rodada
                         </Button>
                     </div>
