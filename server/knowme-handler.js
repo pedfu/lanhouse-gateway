@@ -226,7 +226,15 @@ module.exports = (io, knowmeRooms) => {
 
       room.turnOrder = playerIds.sort(() => Math.random() - 0.5);
       room.turnIndex = 0;
-      room.currentMasterId = room.turnOrder[0];
+
+      if (room.mode === 'SINGLE') {
+          room.currentMasterId = room.turnOrder[0];
+      } else {
+          // TEAM MODE
+          // Ensure we pick a master from the current team
+          const teamPlayers = room.teams[room.currentTeamTurn].players;
+          room.currentMasterId = teamPlayers[Math.floor(Math.random() * teamPlayers.length)];
+      }
       
       // Start first turn setup
       startTurn(room);
@@ -343,10 +351,11 @@ module.exports = (io, knowmeRooms) => {
             Object.entries(room.guesses).forEach(([pid, guess]) => {
                 const diff = Math.abs(target - guess);
                 let points = 0;
+                // Updated to be strictly within 20% (diff <= 10)
                 if (diff <= 2) points = 4;
                 else if (diff <= 5) points = 3;
-                else if (diff <= 10) points = 2;
-                else if (diff <= 15) points = 1; 
+                else if (diff <= 8) points = 2;
+                else if (diff <= 10) points = 1; 
                 
                 const player = room.players[pid];
                 if (player) {
@@ -368,15 +377,22 @@ module.exports = (io, knowmeRooms) => {
             const teamGuess = room.guesses['TEAM_' + room.currentTeamTurn];
             const diff = Math.abs(target - teamGuess);
             let points = 0;
+            // Updated to be strictly within 20% (diff <= 10)
             if (diff <= 2) points = 4;
             else if (diff <= 5) points = 3;
-            else if (diff <= 10) points = 2;
-            else if (diff <= 15) points = 1;
+            else if (diff <= 8) points = 2;
+            else if (diff <= 10) points = 1;
             
             room.teams[room.currentTeamTurn].score += points;
             
             // "Se a equipe chutar no maior número (4), ela joga novamente."
             room.lastRoundPoints = points;
+            
+            // Check for win condition (10 points)
+            if (room.teams[room.currentTeamTurn].score >= 10) {
+                room.status = "GAME_OVER";
+                room.winnerTeam = room.currentTeamTurn;
+            }
         }
     }
 
