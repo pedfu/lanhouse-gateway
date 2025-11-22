@@ -1,19 +1,19 @@
 // --- ESTILOS E TEMAS ---
 export const THEME = {
-  bg: "bg-slate-900",
-  paper: "bg-slate-800",
-  text: "text-white",
-  accent: "text-cyan-400",
-  button: "bg-cyan-600 hover:bg-cyan-500 text-white",
-  buttonSecondary: "bg-slate-700 hover:bg-slate-600 text-white",
-  input: "bg-slate-700 border-slate-600 text-white placeholder-slate-400",
+  bg: "bg-white",
+  paper: "bg-white",
+  text: "text-slate-900",
+  accent: "text-fuchsia-600",
+  button: "bg-gradient-to-r from-cyan-500 to-fuchsia-500 hover:from-cyan-400 hover:to-fuchsia-400 text-white font-bold border-none shadow-lg shadow-fuchsia-200",
+  buttonSecondary: "bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-200",
+  input: "bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:ring-2 focus:ring-fuchsia-400",
   fontParams: "font-sans",
 };
 
 // --- CORES DO ESPECTRO ---
 export const SPECTRUM_COLORS = {
-  LEFT: '#3b82f6', // Azul
-  RIGHT: '#ef4444', // Vermelho
-  CENTER: '#22c55e', // Verde
-  NEEDLE: '#dc2626', // Vermelho Agulha
+  LEFT: '#0ea5e9', // Sky Blue
+  RIGHT: '#f43f5e', // Rose
+  CENTER: '#84cc16', // Lime
+  NEEDLE: '#db2777', // Pink Needle
 };

@@ -33,29 +33,29 @@ export default function AuthScreen({
              <div className="absolute bottom-[-20%] right-[-10%] w-[50%] h-[50%] bg-purple-600 rounded-full blur-[120px] opacity-20"></div>
           </div>
 
-          <Card className={`max-w-md w-full space-y-8 relative overflow-hidden border-2 border-slate-700 ${THEME.paper} text-white shadow-2xl`}>
-            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 via-green-500 to-red-500"></div>
+          <Card className={`max-w-md w-full space-y-8 relative overflow-hidden border-2 border-slate-200 ${THEME.paper} text-slate-900 shadow-2xl`}>
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-cyan-500 via-fuchsia-500 to-rose-500"></div>
             
             <div className="text-center space-y-2 mt-4">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-900 border-2 border-cyan-500 text-cyan-400 mb-4 shadow-[0_0_15px_rgba(34,211,238,0.3)]">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-900 border-2 border-fuchsia-500 text-fuchsia-400 mb-4 shadow-[0_0_15px_rgba(232,121,249,0.3)]">
                 <Radio size={32} />
               </div>
-              <h1 className="text-5xl font-black tracking-tighter text-white relative inline-block">
-                Know<span className="text-cyan-400">Me</span>
+              <h1 className="text-5xl font-black tracking-tighter text-slate-900 relative inline-block">
+                Sync<span className="text-fuchsia-600">Mind</span>
               </h1>
-              <p className="text-slate-400 font-medium">Sintonize na mesma frequência</p>
+              <p className="text-slate-500 font-medium">Sintonize na mesma frequência</p>
             </div>
 
             {/* Tabs */}
-            <div className="flex border-b-2 border-slate-700">
+            <div className="flex border-b-2 border-slate-200">
               <button 
-                className={`flex-1 py-3 font-bold text-sm uppercase tracking-widest transition-colors ${authMode === "login" ? "text-cyan-400 border-b-2 border-cyan-400 bg-slate-700/50" : "text-slate-500 hover:text-slate-300 hover:bg-slate-700/30"}`}
+                className={`flex-1 py-3 font-bold text-sm uppercase tracking-widest transition-colors ${authMode === "login" ? "text-fuchsia-600 border-b-2 border-fuchsia-500 bg-fuchsia-50" : "text-slate-400 hover:text-slate-600 hover:bg-slate-50"}`}
                 onClick={() => setAuthMode("login")}
               >
                 Entrar
               </button>
               <button 
-                className={`flex-1 py-3 font-bold text-sm uppercase tracking-widest transition-colors ${authMode === "register" ? "text-cyan-400 border-b-2 border-cyan-400 bg-slate-700/50" : "text-slate-500 hover:text-slate-300 hover:bg-slate-700/30"}`}
+                className={`flex-1 py-3 font-bold text-sm uppercase tracking-widest transition-colors ${authMode === "register" ? "text-fuchsia-600 border-b-2 border-fuchsia-500 bg-fuchsia-50" : "text-slate-400 hover:text-slate-600 hover:bg-slate-50"}`}
                 onClick={() => setAuthMode("register")}
               >
                 Registrar
@@ -65,40 +65,40 @@ export default function AuthScreen({
             {authMode === "login" ? (
               <div className="space-y-4">
                 <div>
-                  <label className="text-xs font-bold uppercase text-slate-400 block mb-2">Email</label>
+                  <label className="text-xs font-bold uppercase text-slate-500 block mb-2">Email</label>
                   <input 
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
                     placeholder="seu@email.com"
                     type="email"
-                    className={`w-full p-3 rounded border-2 outline-none transition-all ${THEME.input} focus:border-cyan-500 focus:shadow-[0_0_10px_rgba(34,211,238,0.2)]`}
+                    className={`w-full p-3 rounded border-2 outline-none transition-all ${THEME.input} focus:border-fuchsia-500 focus:shadow-[0_0_10px_rgba(232,121,249,0.2)]`}
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold uppercase text-slate-400 block mb-2">Senha</label>
+                  <label className="text-xs font-bold uppercase text-slate-500 block mb-2">Senha</label>
                   <input 
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
                     placeholder="••••••••"
                     type="password"
-                    className={`w-full p-3 rounded border-2 outline-none transition-all ${THEME.input} focus:border-cyan-500 focus:shadow-[0_0_10px_rgba(34,211,238,0.2)]`}
+                    className={`w-full p-3 rounded border-2 outline-none transition-all ${THEME.input} focus:border-fuchsia-500 focus:shadow-[0_0_10px_rgba(232,121,249,0.2)]`}
                   />
                 </div>
                 
                 <button 
                   onClick={handleLogin}
                   disabled={authLoading}
-                  className={`w-full py-3 font-bold rounded uppercase tracking-wider transition-all ${THEME.button} shadow-lg shadow-cyan-900/20`}
+                  className={`w-full py-3 font-bold rounded uppercase tracking-wider transition-all ${THEME.button} shadow-lg shadow-fuchsia-200`}
                 >
                   {authLoading ? "Sintonizando..." : "Conectar"}
                 </button>
 
                 <div className="relative my-4">
                   <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t border-slate-700"></span>
+                    <span className="w-full border-t border-slate-200"></span>
                   </div>
                   <div className="relative flex justify-center text-xs uppercase">
-                    <span className={`${THEME.paper} px-2 text-slate-500`}>Ou</span>
+                    <span className={`${THEME.paper} px-2 text-slate-400`}>Ou</span>
                   </div>
                 </div>
 

@@ -88,9 +88,9 @@ const Dial = ({
 
         // We draw from back to front (largest to smallest)
         const zones = [
-            { width: 20, color: "#facc15", pts: 2 }, // Yellow-400
-            { width: 10, color: "#f97316", pts: 3 }, // Orange-500
-            { width: 4, color: "#ef4444", pts: 4 }   // Red-500
+            { width: 20, color: "#a855f7", pts: 2 }, // Purple-500
+            { width: 10, color: "#06b6d4", pts: 3 }, // Cyan-500
+            { width: 4, color: "#f43f5e", pts: 4 }   // Rose-500
         ];
 
         return zones.map((zone, idx) => {
@@ -112,12 +112,12 @@ const Dial = ({
                 "L", centerX, centerY
             ].join(" ");
 
-            return <path key={idx} d={d} fill={zone.color} stroke="none" opacity="0.9" />;
+            return <path key={idx} d={d} fill={zone.color} stroke="none" opacity="1" />;
         });
     };
 
     return (
-        <div className="relative w-full max-w-[400px] mx-auto aspect-[2/1.2] select-none touch-none">
+        <div className="relative w-full max-w-[400px] mx-auto aspect-[2/1.2] select-none touch-none filter drop-shadow-xl">
             <svg 
                 ref={svgRef}
                 viewBox="0 0 400 220" 
@@ -129,8 +129,8 @@ const Dial = ({
                 {/* Background Semicircle */}
                 <path 
                     d="M 40 200 A 160 160 0 0 1 360 200" 
-                    fill="#1e293b" // Slate-800
-                    stroke="#475569" // Slate-600
+                    fill="#f8fafc" // Slate-50
+                    stroke="#e2e8f0" // Slate-200
                     strokeWidth="4"
                 />
                 
@@ -150,25 +150,25 @@ const Dial = ({
                         <line 
                             x1={centerX} y1={centerY} 
                             x2={centerX} y2={centerY - radius - 20} 
-                            stroke="#22d3ee" // Cyan-400
-                            strokeWidth="4" 
+                            stroke="#db2777" // Pink-600
+                            strokeWidth="6" 
                             strokeLinecap="round"
-                            className="filter drop-shadow-[0_0_5px_rgba(34,211,238,0.8)]"
+                            className="filter drop-shadow-[0_0_3px_rgba(219,39,119,0.5)]"
                         />
                         {/* Needle Head */}
-                        <circle cx={centerX} cy={centerY - radius - 20} r="6" fill="#22d3ee" />
+                        <circle cx={centerX} cy={centerY - radius - 20} r="8" fill="#db2777" />
                     </g>
                 )}
                 
                 {/* Other Players Needles (Ghosted/Smaller) */}
                 {Object.entries(guesses).map(([pid, val]) => {
                      return (
-                        <g key={pid} transform={`rotate(${valueToAngle(val) - 90}, ${centerX}, ${centerY})`} opacity="0.4">
+                        <g key={pid} transform={`rotate(${valueToAngle(val) - 90}, ${centerX}, ${centerY})`} opacity="0.6">
                             <line 
                                 x1={centerX} y1={centerY} 
                                 x2={centerX} y2={centerY - radius - 10} 
                                 stroke="#94a3b8" // Slate-400
-                                strokeWidth="2" 
+                                strokeWidth="3" 
                                 strokeDasharray="4"
                             />
                         </g>
@@ -176,7 +176,8 @@ const Dial = ({
                 })}
                 
                 {/* Pivot */}
-                <circle cx={centerX} cy={centerY} r="12" fill="#0f172a" stroke="#475569" strokeWidth="2" />
+                <circle cx={centerX} cy={centerY} r="16" fill="#ffffff" stroke="#e2e8f0" strokeWidth="4" />
+                <circle cx={centerX} cy={centerY} r="6" fill="#cbd5e1" />
             </svg>
         </div>
     );

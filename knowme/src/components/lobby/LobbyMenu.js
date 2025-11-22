@@ -34,30 +34,30 @@ export default function LobbyMenu({
 
         <div className="max-w-md w-full space-y-8 text-center relative z-10">
           <div>
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-slate-800 border border-cyan-500 text-cyan-400 mb-4">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-slate-900 border border-fuchsia-500 text-fuchsia-400 mb-4">
                 <Radio size={24} />
             </div>
-            <h1 className="text-4xl font-black mb-2 text-white">Olá, <span className="text-cyan-400">{nickname}</span></h1>
+            <h1 className="text-4xl font-black mb-2 text-slate-900">Olá, <span className="text-fuchsia-600">{nickname}</span></h1>
             <p className="text-xs text-slate-500 font-mono">{user?.email}</p>
           </div>
           
-          <Card className={`space-y-6 ${THEME.paper} border-2 border-slate-700 text-white shadow-xl`}>
+          <Card className={`space-y-6 ${THEME.paper} border-2 border-slate-200 text-slate-900 shadow-xl`}>
             <div className="flex justify-center mb-4 relative">
-              <div className={`w-24 h-24 bg-slate-900 rounded-full flex items-center justify-center border-4 ${isVip ? 'border-yellow-500' : 'border-cyan-500'} overflow-hidden relative transition-all cursor-pointer shadow-[0_0_20px_rgba(34,211,238,0.2)]`} onClick={() => setShowAvatarSelector(true)}>
+              <div className={`w-24 h-24 bg-white rounded-full flex items-center justify-center border-4 ${isVip ? 'border-yellow-500' : 'border-fuchsia-500'} overflow-hidden relative transition-all cursor-pointer shadow-[0_0_20px_rgba(232,121,249,0.3)]`} onClick={() => setShowAvatarSelector(true)}>
                  <img src={`https://api.dicebear.com/7.x/notionists/svg?seed=${avatarSeed}`} alt="avatar" />
-                 <button onClick={(e) => { e.stopPropagation(); setShowAvatarSelector(true); }} className="absolute bottom-0 right-0 bg-slate-800 p-1.5 border border-cyan-500 rounded-full hover:bg-slate-700 text-cyan-400"><Palette size={14}/></button>
+                 <button onClick={(e) => { e.stopPropagation(); setShowAvatarSelector(true); }} className="absolute bottom-0 right-0 bg-white p-1.5 border border-fuchsia-500 rounded-full hover:bg-slate-50 text-fuchsia-600"><Palette size={14}/></button>
               </div>
             </div>
 
-            <div className="space-y-2 bg-slate-900/50 p-4 rounded border border-slate-700">
-              <p className="text-xs font-bold text-cyan-400 mb-2 uppercase tracking-wider">Sua Identidade</p>
+            <div className="space-y-2 bg-slate-50 p-4 rounded border border-slate-200">
+              <p className="text-xs font-bold text-fuchsia-600 mb-2 uppercase tracking-wider">Sua Identidade</p>
               <div className="flex gap-2">
                 <input 
                   value={nickname} 
                   onChange={(e) => setNickname(e.target.value)} 
                   placeholder="Seu Nome" 
                   maxLength={20}
-                  className={`flex-1 p-2 rounded border-2 outline-none transition-all ${THEME.input} focus:border-cyan-500`}
+                  className={`flex-1 p-2 rounded border-2 outline-none transition-all ${THEME.input} focus:border-fuchsia-500`}
                 />
                 <button 
                   onClick={async () => {

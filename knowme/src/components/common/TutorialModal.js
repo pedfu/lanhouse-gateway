@@ -20,7 +20,7 @@ export default function TutorialModal({ showTutorial, setShowTutorial }) {
             <Radio size={32} className="text-cyan-400" />
           </div>
           <div>
-            <h2 className="text-3xl font-black text-white">Como Jogar KnowMe</h2>
+            <h2 className="text-3xl font-black text-white">Como Jogar SyncMind</h2>
             <p className="text-cyan-400">Sintonize na mente do Mestre</p>
           </div>
         </div>
