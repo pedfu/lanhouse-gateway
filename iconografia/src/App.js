@@ -398,6 +398,10 @@ export default function Iconografia() {
     socket.emit('vote_word', { roomCode, userId: user.uid, difficulty });
   };
 
+  const voteSabotage = async (categoryId) => {
+    socket.emit('vote_sabotage', { roomCode, userId: user.uid, categoryId });
+  };
+
   const placeToken = async (iconId, tool) => {
     socket.emit('place_token', { roomCode, userId: user.uid, iconId, tool });
   };
@@ -558,8 +562,8 @@ export default function Iconografia() {
             />
         )}
 
-        {/* --- FASE: JOGANDO --- */}
-        {gameState.status === "PLAYING" && (
+        {/* --- FASE: JOGANDO OU SABOTAGEM --- */}
+        {(gameState.status === "PLAYING" || gameState.status === "SABOTAGE") && (
             <GameBoard 
                 gameState={gameState}
                 user={user}
@@ -571,6 +575,7 @@ export default function Iconografia() {
                 clearBoard={clearBoard}
                 setShowTutorial={setShowTutorial}
                 dingInfo={dingInfo}
+                voteSabotage={voteSabotage}
             />
         )}
 

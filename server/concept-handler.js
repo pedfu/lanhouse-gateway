@@ -1,4 +1,5 @@
 // Handler para o jogo Concept/Iconografia
+const WORDS_DB = require('./words');
 
 const generateRoomCode = () => {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -110,6 +111,8 @@ module.exports = (io, conceptRooms) => {
           difficulty: "",
           category: ""
         },
+        blockedCategory: null, // Categoria bloqueada pelos rivais
+        sabotageVotes: {}, // userId -> categoryId
         wordOptions: [], // 3 opções para votação
         wordVotes: {}, // userId -> difficulty
         boardState: [], // [{ iconId, type, color, placedBy, timestamp }]
@@ -119,7 +122,7 @@ module.exports = (io, conceptRooms) => {
         round: 1,
         timer: 0,
         roundStartTime: 0,
-        maxRoundTime: 240, // 4 minutos em segundos
+        maxRoundTime: 120, // 2 minutos (Mais tempo para pensar)
         timerInterval: null,
         createdAt: Date.now()
       };
@@ -226,12 +229,11 @@ module.exports = (io, conceptRooms) => {
 
       room.status = "CHOOSING_WORD";
       
-      // Gerar 3 opções de palavras (Fácil, Médio, Difícil)
-      // Por enquanto, vamos usar palavras fixas para teste
+      // Gerar 3 opções de palavras aleatórias do banco (Fácil, Médio, Difícil)
       room.wordOptions = [
-        { text: "Leite", difficulty: "EASY", category: "Comida" },
-        { text: "Torre Eiffel", difficulty: "MEDIUM", category: "Lugares" },
-        { text: "Titanic", difficulty: "HARD", category: "Filmes/Cultura" }
+        WORDS_DB.filter(w => w.difficulty === 'EASY').sort(() => 0.5 - Math.random())[0],
+        WORDS_DB.filter(w => w.difficulty === 'MEDIUM').sort(() => 0.5 - Math.random())[0],
+        WORDS_DB.filter(w => w.difficulty === 'HARD').sort(() => 0.5 - Math.random())[0]
       ];
       room.wordVotes = {};
 
@@ -271,15 +273,15 @@ module.exports = (io, conceptRooms) => {
         
         const selectedWord = room.wordOptions.find(w => w.difficulty === selectedDifficulty);
         room.currentWord = selectedWord;
-        room.status = "PLAYING";
-        room.boardState = [];
-        room.placedOrder = [];
-        room.tokensPlaced = 0; // Contador de dicas
-        room.roundStartTime = Date.now();
         
-        // Iniciar Timer
+        // FASE DE SABOTAGEM (CURTO-CIRCUITO)
+        room.status = "SABOTAGE";
+        room.sabotageVotes = {};
+        room.blockedCategory = null;
+        
+        // Timer para sabotagem/planejamento (20s)
         if (room.timerInterval) clearInterval(room.timerInterval);
-        room.timer = room.maxRoundTime;
+        room.timer = 20;
         
         room.timerInterval = setInterval(() => {
           room.timer = Math.max(0, room.timer - 1);
@@ -287,12 +289,7 @@ module.exports = (io, conceptRooms) => {
 
           if (room.timer <= 0) {
             clearInterval(room.timerInterval);
-            room.status = "ROUND_END";
-            room.winner = null;
-            room.winReason = "O tempo acabou! Ninguém acertou.";
-            conceptNamespace.to(roomCode).emit('game_state_update', {
-              gameState: getPublicGameState(room)
-            });
+            startRound(roomCode, conceptNamespace); // Inicia rodada mesmo sem votos
           }
         }, 1000);
       }
@@ -301,6 +298,75 @@ module.exports = (io, conceptRooms) => {
         gameState: getPublicGameState(room)
       });
     });
+
+    // Votar para Sabotar Categoria
+    socket.on('vote_sabotage', ({ roomCode, userId, categoryId }) => {
+      const room = conceptRooms[roomCode];
+      if (!room || room.status !== "SABOTAGE") return;
+
+      // Mestres não podem sabotar a própria rodada
+      if (room.currentTeam.includes(userId)) return;
+
+      room.sabotageVotes[userId] = categoryId;
+
+      // Verificar se todos os rivais votaram
+      const rivals = Object.keys(room.players).filter(id => !room.currentTeam.includes(id));
+      const allRivalsVoted = rivals.every(id => room.sabotageVotes[id]);
+
+      if (allRivalsVoted) {
+        // Contar votos
+        const voteCounts = {};
+        Object.values(room.sabotageVotes).forEach(cat => {
+          voteCounts[cat] = (voteCounts[cat] || 0) + 1;
+        });
+
+        // Pegar categoria mais votada
+        const winningCategory = Object.keys(voteCounts).reduce((a, b) => voteCounts[a] > voteCounts[b] ? a : b);
+        room.blockedCategory = winningCategory;
+
+        clearInterval(room.timerInterval);
+        startRound(roomCode, conceptNamespace);
+      }
+    });
+
+    // Função auxiliar para iniciar a rodada
+    function startRound(roomCode, ioNamespace) {
+      const room = conceptRooms[roomCode];
+      room.status = "PLAYING";
+      room.boardState = [];
+      room.placedOrder = [];
+      room.tokensPlaced = 0;
+      room.roundStartTime = Date.now();
+
+      // Se bloqueio não foi definido por votos (tempo acabou), escolhe aleatório dos votos ou nada
+      if (!room.blockedCategory && Object.keys(room.sabotageVotes).length > 0) {
+         const votes = Object.values(room.sabotageVotes);
+         room.blockedCategory = votes[Math.floor(Math.random() * votes.length)];
+      }
+
+      // Iniciar Timer da Rodada
+      if (room.timerInterval) clearInterval(room.timerInterval);
+      room.timer = room.maxRoundTime;
+
+      room.timerInterval = setInterval(() => {
+        room.timer = Math.max(0, room.timer - 1);
+        ioNamespace.to(roomCode).emit('timer_update', { timer: room.timer, roomCode });
+
+        if (room.timer <= 0) {
+          clearInterval(room.timerInterval);
+          room.status = "ROUND_END";
+          room.winner = null;
+          room.winReason = "O tempo acabou! Ninguém acertou.";
+          ioNamespace.to(roomCode).emit('game_state_update', {
+            gameState: getPublicGameState(room)
+          });
+        }
+      }, 1000);
+
+      ioNamespace.to(roomCode).emit('game_state_update', {
+        gameState: getPublicGameState(room)
+      });
+    }
 
     // Colocar peça no tabuleiro
     socket.on('place_token', ({ roomCode, userId, iconId, tool }) => {
@@ -318,6 +384,29 @@ module.exports = (io, conceptRooms) => {
         socket.emit('error', { message: "Coloque o peão de Conceito Principal (Verde) primeiro!" });
         return;
       }
+
+      // Validar: Apenas 1 Conceito Principal permitido por vez (Substituição Automática)
+      if (tool.type === 'MAIN_CONCEPT') {
+        const existingMainIndex = room.boardState.findIndex(t => t.type === 'MAIN_CONCEPT');
+        if (existingMainIndex !== -1) {
+             // Remove o antigo automaticamente
+             const oldToken = room.boardState[existingMainIndex];
+             room.boardState.splice(existingMainIndex, 1);
+             
+             // Remove do histórico de replay também para manter consistência visual
+             room.placedOrder = room.placedOrder.filter(t => 
+                !(t.iconId === oldToken.iconId && t.type === 'MAIN_CONCEPT')
+             );
+             
+             conceptNamespace.to(roomCode).emit('token_removed', { iconId: oldToken.iconId, userId: oldToken.placedBy });
+        }
+      }
+
+      // Validar: categoria bloqueada?
+      // Precisamos saber a categoria do ícone. Como não tenho o banco de ícones aqui no server (está no front),
+      // vou confiar que o front bloqueia visualmente, mas idealmente deveria validar aqui.
+      // Se você tiver a lista de ícones aqui, use-a. Por enquanto, vamos passar essa validação.
+      // TODO: Importar ICONS e validar categoryId
 
       // Adicionar ao tabuleiro
       const token = {
@@ -416,11 +505,17 @@ module.exports = (io, conceptRooms) => {
         
         room.status = "ROUND_END";
         
-        // Cálculo de Pontuação Dinâmica
+        // Cálculo de Pontuação Dinâmica (Overload)
         // Base: 10 pts. Reduz 1 pt a cada 3 dicas (tokensPlaced). Mínimo 2 pts.
         const penalty = Math.floor((room.tokensPlaced || 0) / 3);
         let scoreBase = Math.max(2, 10 - penalty);
         
+        // Bônus de Velocidade (Alta Voltagem)
+        const timeUsed = (Date.now() - room.roundStartTime) / 1000;
+        if (timeUsed < 30) {
+            scoreBase += 5; // +5 pts se acertar em menos de 30s
+        }
+
         // Pontos para o vencedor
         player.totalScore += scoreBase;
         player.score = scoreBase; // Score da rodada
@@ -514,17 +609,19 @@ module.exports = (io, conceptRooms) => {
       room.boardState = [];
       room.placedOrder = [];
       room.wordVotes = {};
+      room.sabotageVotes = {};
+      room.blockedCategory = null;
       room.chatMessages = [];
       room.tokensPlaced = 0;
       if (room.timerInterval) clearInterval(room.timerInterval);
       room.timer = 0;
       room.round += 1;
 
-      // Gerar novas opções de palavras
+      // Gerar novas opções de palavras aleatórias
       room.wordOptions = [
-        { text: "Leite", difficulty: "EASY", category: "Comida" },
-        { text: "Torre Eiffel", difficulty: "MEDIUM", category: "Lugares" },
-        { text: "Titanic", difficulty: "HARD", category: "Filmes/Cultura" }
+        WORDS_DB.filter(w => w.difficulty === 'EASY').sort(() => 0.5 - Math.random())[0],
+        WORDS_DB.filter(w => w.difficulty === 'MEDIUM').sort(() => 0.5 - Math.random())[0],
+        WORDS_DB.filter(w => w.difficulty === 'HARD').sort(() => 0.5 - Math.random())[0]
       ];
 
       conceptNamespace.to(roomCode).emit('game_state_update', {

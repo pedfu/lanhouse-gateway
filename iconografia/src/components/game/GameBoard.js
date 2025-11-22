@@ -13,7 +13,8 @@ export default function GameBoard({
   activateDing,
   clearBoard,
   setShowTutorial,
-  dingInfo
+  dingInfo,
+  voteSabotage
 }) {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedTool, setSelectedTool] = useState(null);
@@ -26,9 +27,19 @@ export default function GameBoard({
   const boardRef = useRef(null);
 
   const isMaster = gameState.currentTeam && gameState.currentTeam.includes(user?.uid);
+  const isSabotagePhase = gameState.status === "SABOTAGE";
+  const blockedCategory = gameState.blockedCategory;
+
+  // Ícones que possuem peças (dicas ativas)
+  const activeIconIds = gameState.boardState?.map(t => t.iconId) || [];
+
   const filteredIcons = selectedCategory === 'all' 
     ? ICONS 
-    : ICONS.filter(icon => icon.category === selectedCategory);
+    : selectedCategory === 'active_hints'
+      ? ICONS.filter(icon => activeIconIds.includes(icon.id))
+      : ICONS.filter(icon => icon.category === selectedCategory);
+  
+  const hasVotedSabotage = gameState.sabotageVotes && gameState.sabotageVotes[user?.uid];
 
   // Scroll do chat
   useEffect(() => {
@@ -74,6 +85,19 @@ export default function GameBoard({
   const handleIconClick = (iconId) => {
     if (!isMaster || !selectedTool) return;
     
+    // Bloquear cliques durante a fase de sabotagem/planejamento
+    if (isSabotagePhase) {
+        alert("Aguarde a fase de planejamento terminar!");
+        return;
+    }
+
+    // Validar Bloqueio
+    const icon = ICONS.find(i => i.id === iconId);
+    if (gameState.blockedCategory && icon.category === gameState.blockedCategory) {
+        alert("Esta categoria foi sabotada pelos rivais e está bloqueada!");
+        return;
+    }
+
     // Validar: primeiro deve ser o Conceito Principal
     if (gameState.boardState.length === 0 && selectedTool.type !== TOKEN_TYPES.MAIN_CONCEPT) {
       alert("Coloque o peão de Conceito Principal (Verde) primeiro!");
@@ -114,7 +138,13 @@ export default function GameBoard({
         </div>
       )}
       {/* Status Bar */}
-      <div className="bg-white border-2 border-black p-4 rounded-lg flex items-center justify-between">
+      <div className="bg-white border-2 border-black p-4 rounded-lg flex items-center justify-between relative overflow-hidden">
+        {/* Barra de Progresso Sabotagem */}
+        {isSabotagePhase && (
+           <div className="absolute bottom-0 left-0 h-1 bg-red-500 transition-all duration-1000 ease-linear" 
+                style={{ width: `${(gameState.timer / 20) * 100}%` }} />
+        )}
+
         <div className="flex items-center gap-4">
           <div>
             <p className="text-xs text-gray-500">Mestres dos Ícones:</p>
@@ -165,10 +195,67 @@ export default function GameBoard({
 
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Tabuleiro de Ícones */}
-        <div className="lg:col-span-2">
-          <Card className="h-full p-4">
+        <div className="lg:col-span-2 relative">
+          
+          {/* OVERLAY DE SABOTAGEM */}
+          {isSabotagePhase && (
+            <div className={`absolute inset-0 z-50 rounded-lg flex flex-col items-center justify-center text-center transition-all ${isMaster ? 'bg-black/10 pointer-events-none' : 'bg-black/90 backdrop-blur-sm text-white p-8'}`}>
+              {isMaster ? (
+                <div className="bg-white/90 text-black p-6 rounded-xl shadow-2xl border-4 border-yellow-400 transform scale-110">
+                  <div className="text-4xl mb-2">🤔</div>
+                  <h2 className="text-2xl font-bold text-gray-800">Fase de Planejamento</h2>
+                  <p className="font-bold text-blue-600">Analise o tabuleiro enquanto os rivais tentam te sabotar!</p>
+                  <p className="text-sm text-gray-500 mt-2">Você poderá jogar em: <span className="text-xl font-mono font-bold text-red-600">{gameState.timer}s</span></p>
+                </div>
+              ) : (
+                <>
+                  <div className="text-6xl mb-4">😈</div>
+                  <h2 className="text-3xl font-bold text-yellow-400 mb-4">HORA DA SABOTAGEM!</h2>
+                  <p className="mb-6 text-lg">Escolha uma categoria para <strong>BLOQUEAR</strong> para os mestres:</p>
+                  
+                  {hasVotedSabotage ? (
+                      <div className="bg-green-600 text-white px-6 py-3 rounded-full font-bold animate-pulse">
+                          Voto Confirmado! Aguardando outros...
+                      </div>
+                  ) : (
+                      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 w-full max-w-2xl">
+                        {CATEGORIES.map(cat => (
+                            <button
+                                key={cat.id}
+                                onClick={() => voteSabotage(cat.id)}
+                                className="bg-gray-800 hover:bg-red-600 border-2 border-gray-600 hover:border-red-500 text-white p-3 rounded font-bold transition-all hover:scale-105"
+                            >
+                                🚫 {cat.name}
+                            </button>
+                        ))}
+                      </div>
+                  )}
+                </>
+              )}
+              <div className="mt-8 font-mono text-2xl text-red-500">{gameState.timer}s</div>
+            </div>
+          )}
+
+          <Card className="h-full p-4 flex flex-col">
             {/* Filtros de Categoria */}
-            <div className="mb-4 flex flex-wrap gap-2">
+            <div className="mb-4 flex flex-wrap gap-2 shrink-0 items-center">
+              {/* Botão de Dicas Ativas (Apenas se houver peças no tabuleiro e não for mestre - ou para todos se quiserem filtrar) */}
+              {!isMaster && gameState.boardState?.length > 0 && (
+                <button
+                  onClick={() => setSelectedCategory('active_hints')}
+                  className={`px-3 py-1 text-xs font-bold rounded transition-colors flex items-center gap-1 ${
+                    selectedCategory === 'active_hints'
+                      ? 'bg-yellow-400 text-yellow-900 ring-2 ring-yellow-500'
+                      : 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200 border border-yellow-300'
+                  }`}
+                >
+                  <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+                  Dicas ({gameState.boardState.length})
+                </button>
+              )}
+
+              <div className="h-6 w-px bg-gray-300 mx-1" />
+
               {CATEGORIES.map(cat => (
                 <button
                   key={cat.id}
@@ -185,28 +272,34 @@ export default function GameBoard({
             </div>
 
             {/* Grid de Ícones */}
-            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2 overflow-y-auto h-[calc(100% - 130px)]">
+            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2 overflow-y-auto flex-1 content-start">
               {filteredIcons.map(icon => {
                 const token = getTokenOnIcon(icon.id);
                 const isPulsing = token && token.placedBy === user?.uid;
+                const isBlocked = gameState.blockedCategory === icon.category;
                 
                 return (
                   <div
                     key={icon.id}
-                    onClick={() => handleIconClick(icon.id)}
+                    onClick={() => !isBlocked && handleIconClick(icon.id)}
                     style={{
-                      backgroundColor: token ? `${token.color}20` : 'white',
-                      borderColor: token ? token.color : '#d1d5db',
+                      backgroundColor: token ? `${token.color}20` : (isBlocked ? '#f3f4f6' : 'white'),
+                      borderColor: token ? token.color : (isBlocked ? '#e5e7eb' : '#d1d5db'),
+                      opacity: isBlocked ? 0.5 : 1,
+                      cursor: isBlocked ? 'not-allowed' : 'pointer'
                     }}
                     className={`
-                      relative p-2 rounded-lg border-2 transition-all cursor-pointer
-                      ${isMaster ? 'hover:scale-110' : ''}
+                      relative p-2 rounded-lg border-2 transition-all
+                      ${isMaster && !isBlocked ? 'hover:scale-110' : ''}
                       ${isPulsing ? 'animate-pulse' : ''}
-                      ${!token ? 'hover:border-blue-500 hover:shadow-md' : ''}
+                      ${!token && !isBlocked ? 'hover:border-blue-500 hover:shadow-md' : ''}
                     `}
-                    title={icon.name}
+                    title={isBlocked ? "Bloqueado!" : icon.name}
                   >
-                    <div className="text-2xl text-center">{icon.emoji}</div>
+                    <div className="text-2xl text-center relative">
+                        {icon.emoji}
+                        {isBlocked && <div className="absolute inset-0 flex items-center justify-center text-red-600 font-bold text-lg">🚫</div>}
+                    </div>
                     {token && (
                       <div className="absolute top-0 right-0 w-3 h-3 rounded-full bg-black border border-white" 
                            style={{ backgroundColor: token.color }} />
