@@ -19,7 +19,8 @@ const io = new Server(server, {
 // Estado do Jogo em Memória - Separado por namespace
 const gameRooms = {
   inkspiracy: {},
-  concept: {}
+  concept: {},
+  knowme: {}
 };
 
 // Configuração de Pontuação
@@ -58,6 +59,7 @@ const getPlayerColor = (playerIndex) => {
 
 // Importar handlers dos jogos
 const conceptHandler = require('./concept-handler');
+const knowmeHandler = require('./knowme-handler');
 
 // Namespace para Inkspiracy (padrão)
 const inkspiracyNamespace = io.of('/inkspiracy');
@@ -621,11 +623,14 @@ function getPublicGameState(room) {
 
 // Inicializar handler do Concept
 conceptHandler(io, gameRooms.concept);
+// Inicializar handler do KnowMe
+knowmeHandler(io, gameRooms.knowme);
 
 const PORT = process.env.PORT || 3001;
 server.listen(PORT, () => {
   console.log(`Servidor rodando na porta ${PORT}`);
   console.log(`- Inkspiracy: /inkspiracy`);
   console.log(`- Concept: /concept`);
+  console.log(`- KnowMe: /knowme`);
 });
 
