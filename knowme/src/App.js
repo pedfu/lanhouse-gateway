@@ -516,6 +516,8 @@ export default function KnowMe() {
                 copyRoomLink={copyRoomLink}
                 copySuccess={copySuccess}
                 startGame={startGame}
+                setMode={setMode}
+                switchTeam={switchTeam}
             />
         )}
 
