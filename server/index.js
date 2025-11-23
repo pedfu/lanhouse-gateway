@@ -20,7 +20,8 @@ const io = new Server(server, {
 const gameRooms = {
   inkspiracy: {},
   concept: {},
-  knowme: {}
+  knowme: {},
+  rabisco: {}
 };
 
 // Configuração de Pontuação
@@ -60,6 +61,7 @@ const getPlayerColor = (playerIndex) => {
 // Importar handlers dos jogos
 const conceptHandler = require('./concept-handler');
 const knowmeHandler = require('./knowme-handler');
+const rabiscoHandler = require('./rabisco-handler');
 
 // Namespace para Inkspiracy (padrão)
 const inkspiracyNamespace = io.of('/inkspiracy');
@@ -625,6 +627,8 @@ function getPublicGameState(room) {
 conceptHandler(io, gameRooms.concept);
 // Inicializar handler do KnowMe
 knowmeHandler(io, gameRooms.knowme);
+// Inicializar handler do Rabisco
+rabiscoHandler(io, gameRooms.rabisco);
 
 const PORT = process.env.PORT || 3001;
 server.listen(PORT, () => {
@@ -632,5 +636,6 @@ server.listen(PORT, () => {
   console.log(`- Inkspiracy: /inkspiracy`);
   console.log(`- Concept: /concept`);
   console.log(`- KnowMe: /knowme`);
+  console.log(`- Rabisco: /rabisco`);
 });
 
