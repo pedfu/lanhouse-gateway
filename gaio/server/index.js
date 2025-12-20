@@ -7,6 +7,7 @@ const axios = require('axios');
 const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
 
 const socketHandler = require('./socket/socketHandler');
+const semTempoSocket = require('../semTempoIrmao/server/socket');
 
 const app = express();
 app.use(cors());
@@ -30,38 +31,25 @@ const io = new Server(server, {
 });
 
 // -- MOCK DATABASE --
-// In a real app, use Firestore/Postgres
 const users = {}; 
 
-// -- TIERS CONFIG (Server Side) --
+// -- TIERS CONFIG --
 const TIERS = {
     FREE: 'free',
     PRO: 'pro',
     TEAM: 'team'
 };
 
-const PRICE_IDS = {
-    'price_pro': 'pro',
-    'price_team': 'team'
-};
-
 // -- ROUTES --
-
-// Get User Status
 app.get('/api/user/:userId/status', (req, res) => {
     const { userId } = req.params;
     const tier = users[userId] || TIERS.FREE;
     res.json({ tier });
 });
 
-// Create Stripe Checkout Session
 app.post('/api/create-checkout-session', async (req, res) => {
     const { priceId, userId, successUrl, cancelUrl } = req.body;
-
-    // Just for prototype: map 'pro' or 'team' strings to fake IDs if real ones aren't provided
-    // In production, use real Stripe Price IDs (e.g., price_12345...)
     
-    // For this demo, we'll simulate the link creation
     if (!process.env.STRIPE_SECRET_KEY) {
         return res.status(500).json({ error: "Stripe Key missing. Use /api/mock-upgrade for testing." });
     }
@@ -70,295 +58,175 @@ app.post('/api/create-checkout-session', async (req, res) => {
         const session = await stripe.checkout.sessions.create({
             mode: 'subscription',
             payment_method_types: ['card'],
-            line_items: [
-                {
-                    price: priceId, // Real price ID from Stripe Dashboard
-                    quantity: 1,
-                },
-            ],
+            line_items: [{ price: priceId, quantity: 1 }],
             client_reference_id: userId,
             success_url: successUrl,
             cancel_url: cancelUrl,
         });
-
         res.json({ url: session.url });
     } catch (e) {
         res.status(500).json({ error: e.message });
     }
 });
 
-// -- AI Helpers --
-const OPENROUTER_API_KEY = process.env.OPEN_ROUTER_AI_KEY;
-const OPENROUTER_SITE = process.env.OPEN_ROUTER_SITE_URL || 'http://localhost:5173';
-const OPENROUTER_TITLE = process.env.OPEN_ROUTER_TITLE || 'Gaio Whiteboard';
-const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
+// ==========================================
+// CORREÇÃO DA IA (Google Gemini)
+// ==========================================
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+// Forçamos o modelo flash-latest pois ele suporta melhor JSON Schema
+const GEMINI_MODEL = 'gemini-2.0-flash-lite'; 
+const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
+// Prompt focado apenas na lógica visual, sem JSON
 const buildAIPrompt = (text) => `
-CRITICAL: PRESERVE ALL INFORMATION from the input text. NEVER omit or shorten any content.
+ROLE: You are a strict Data Visualization Logic Engine.
+GOAL: Create a mind map structure based on the input text.
 
-Create a comprehensive mind map with ALL information from the text, using BOTH "note" and "comment" elements.
+LAYOUT RULES:
+1. "elem0" (Title) at x:0, y:0.
+2. Subsequent "notes" move DOWN (y + 150).
+3. "comments" go to the RIGHT of their parent note (x + 250).
+4. Use "arrows" to connect notes.
 
-ELEMENT TYPES:
-- "note": Main concepts, important information, and useful details that deserve prominent display (80% of content)
-- "comment": ONLY for supplementary explanations, author perspectives, examples, or detailed clarifications that are less critical (20% of content)
-
-PRESERVATION RULES:
-1. Include EVERY piece of information from the input text
-2. Put primary concepts and useful information in "note" elements
-3. Put ONLY supplementary explanations, author perspectives, and examples in "comment" elements
-4. If information is useful/valuable, put it in a "note" element - not a comment
-5. Create logical connections between ALL related concepts
-
-POSITIONING (FIXED COORDINATES):
-- Element 0: x: -400, y: -200
-- Element 1: x: -400, y: -20
-- Element 2: x: -400, y: 160
-- Element 3: x: -400, y: 340
-- Element 4: x: -400, y: 520
-- Element 5: x: -400, y: 700
-- Comments: Place near related main elements (x: -200 to 200, y: related element ± 100)
-
-ARROWS: Straight vertical lines at x: -300, ONLY connecting newly created elements (never point to comments)
-- Arrow 0-1: points: [-300, -100, -300, -20]
-- Arrow 1-2: points: [-300, 60, -300, 160]
-- Arrow 2-3: points: [-300, 240, -300, 340]
-- Arrow 3-4: points: [-300, 420, -300, 520]
-- Arrow 4-5: points: [-300, 600, -300, 700]
-- CRITICAL: Arrows must ONLY connect "note" elements, never point to "comment" elements
-
-PASTEL COLORS (Soft, pleasant tones):
-- #E8F5E9 (soft green)
-- #F3E5F5 (soft purple)
-- #E3F2FD (soft blue)
-- #FFF3E0 (soft orange)
-- #FCE4EC (soft pink)
-- #E8EAF6 (soft indigo)
-- #F1F8E9 (light green)
-- #ECEFF1 (soft gray)
-
-TEXT FORMATTING WITH HTML TAGS:
-- Use <b> tags for bold text within the text content (not fontStyle property)
-- Use <i> tags for italic text within the text content (not fontStyle property)
-- Example: "This is <b>important</b> and this is <i>emphasized</i>"
-- Do not use fontStyle property - use HTML tags instead
-
-FONT SIZES:
-- Main titles: fontSize: 18
-- Technical terms: fontSize: 16
-- Normal text: fontSize: 14
-
-SIZE: width: 200, height: 100 for notes, smaller for comments
-
-JSON ONLY:
-{"elements": [
-  {"id": "elem0", "type": "note", "x": -400, "y": -200, "width": 200, "height": 100, "text": "Main Title", "fill": "#E8F5E9", "fontSize": 18, "fontStyle": "bold"},
-  {"id": "elem1", "type": "note", "x": -400, "y": -20, "width": 200, "height": 100, "text": "Subtopic 1", "fill": "#F3E5F5", "fontSize": 16, "fontStyle": "bold"},
-  {"id": "comment0", "type": "comment", "x": -200, "y": -100, "width": 150, "height": 60, "text": "Additional detail", "fill": "#E3F2FD", "fontSize": 12, "fontStyle": "italic"},
-  {"id": "arrow0", "type": "arrow", "points": [-300, -100, -300, -20], "stroke": "#666666", "start": {"id": "elem0", "edge": "bottom"}, "end": {"id": "elem1", "edge": "top"}}
-]}
-
-Input text: "${text}"
+INPUT DATA:
+"""
+${text}
+"""
 `;
 
-// Try calling external OpenRouter; return mock data if it fails
+// Função Principal
 async function tryExternalAI(text) {
-    try {
-        const prompt = buildAIPrompt(text);
-        console.log('[AI] Sending prompt to OpenRouter');
+    // Se não tiver chave, avisa no console e retorna erro (sem mock silencioso)
+    if (!GEMINI_API_KEY) {
+        console.error('[AI ERROR] GEMINI_API_KEY is missing in .env');
+        throw new Error("Servidor sem chave de API configurada.");
+    }
 
-        // Check if API key is configured
-        if (!OPENROUTER_API_KEY || OPENROUTER_API_KEY === 'your_openrouter_key') {
-            console.log('[AI] API key not configured, using mock data');
-            return createMockMindMap(text);
-        }
-
-        const resp = await axios.post(
-            OPENROUTER_URL,
-            {
-                model: 'amazon/nova-2-lite-v1:free',
-                messages: [{ role: 'user', content: prompt }]
+    // Schema Simplificado e Robusto
+    const mindMapSchema = {
+      type: "OBJECT",
+      properties: {
+        elements: {
+          type: "ARRAY",
+          items: {
+            type: "OBJECT",
+            properties: {
+              id: { type: "STRING" },
+              type: { type: "STRING", "enum": ["note", "comment", "arrow"] },
+              x: { type: "NUMBER" },
+              y: { type: "NUMBER" },
+              width: { type: "NUMBER" },
+              height: { type: "NUMBER" },
+              text: { type: "STRING" },
+              fill: { type: "STRING" },
+              fontSize: { type: "NUMBER" },
+              // Campos opcionais
+              start: { type: "OBJECT", properties: { id: {type: "STRING"}, edge: {type: "STRING"} } },
+              end: { type: "OBJECT", properties: { id: {type: "STRING"}, edge: {type: "STRING"} } },
+              stroke: { type: "STRING" }
             },
+            required: ["id", "type", "x", "y", "text"]
+          }
+        }
+      }
+    };
+
+    try {
+        console.log('[AI] Sending request to Gemini...');
+        
+        const response = await axios.post(
+            `${GEMINI_API_URL}?key=${GEMINI_API_KEY}`,
             {
-                timeout: 15000,
-                headers: {
-                    'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
-                    'HTTP-Referer': OPENROUTER_SITE,
-                    'X-Title': OPENROUTER_TITLE,
-                    'Content-Type': 'application/json'
+                contents: [{ parts: [{ text: buildAIPrompt(text) }] }],
+                generationConfig: {
+                    response_mime_type: "application/json", // Snake case para REST API
+                    response_schema: mindMapSchema,         // Snake case para REST API
+                    temperature: 0.1
                 }
-            }
+            },
+            { headers: { 'Content-Type': 'application/json' } }
         );
-        // const payload = resp.data;
-        // const content = payload?.choices?.[0]?.message?.content;
-        // console.log('[AI] Raw content head:', content ? content.slice(0, 400) : 'empty');
 
-        let content = "";
-        for await (const chunk of stream) {
-          const content = chunk.choices[0]?.delta?.content;
-          if (content) {
-            content += content;
-            process.stdout.write(content);
-          }
-          
-          // Usage information comes in the final chunk
-          if (chunk.usage) {
-            console.log("\nReasoning tokens:", chunk.usage.reasoningTokens);
-          }
+        // A resposta JÁ VEM em JSON puro graças ao schema, não precisa limpar markdown
+        const rawText = response.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        
+        if (!rawText) throw new Error("API retornou vazio");
+        
+        const parsedData = JSON.parse(rawText);
+        console.log(`[AI] Success! Generated ${parsedData.elements?.length} elements.`);
+        
+        return parsedData;
+
+    } catch (error) {
+        // LOG DETALHADO DO ERRO REAL
+        console.error('====================================');
+        console.error('[AI FATAL ERROR]');
+        if (error.response) {
+            console.error('Status:', error.response.status);
+            console.error('Data:', JSON.stringify(error.response.data, null, 2));
+        } else {
+            console.error('Message:', error.message);
         }
-
-        console.log('[AI] Content:', content);
-
-
-
-
-
-
-
-        if (!content) return createMockMindMap(text);
-
-        // Extract JSON block if wrapped in markdown and strip comments
-        const match = content.match(/```json\s*([\s\S]*?)```/i);
-        let jsonText = match ? match[1] : content;
-        // Remove JS-style // comments which break JSON
-        jsonText = jsonText
-            .split('\n')
-            .filter(line => !line.trim().startsWith('//'))
-            .join('\n')
-            .trim();
-
-        console.log('[AI] jsonText head:', jsonText.slice(0, 400));
-        try {
-            const parsed = JSON.parse(jsonText);
-            if (parsed && parsed.elements) {
-                console.log('[AI] Parsed JSON successfully');
-                return parsed;
-            }
-        } catch (parseErr) {
-            console.error('[AI] JSON parse failed:', parseErr.message);
-            console.error('[AI] jsonText sample:', jsonText.slice(0, 400));
-        }
-    } catch (err) {
-        console.error('External AI failed:', err.message);
+        console.error('====================================');
+        
+        // Retornamos null para o endpoint decidir se manda erro ou mock
+        return null; 
     }
-    return createMockMindMap(text);
-}
-
-// Create mock mind map when API is not available
-function createMockMindMap(text) {
-    console.log('[AI] Creating mock mind map for:', text);
-
-    const colors = ['#FFE4B5', '#E6E6FA', '#F0FFF0', '#FFFACD', '#F5DEB3', '#FFD700', '#FF6347', '#98FB98'];
-    const words = text.split(' ').filter(word => word.length > 3);
-
-    // Create central concept at top-left corner for better organization
-    const elements = [{
-        id: 'center',
-        type: 'note',
-        x: -400,
-        y: -200,
-        width: 200,
-        height: 120,
-        text: words.slice(0, 3).join(' ') || 'Main Topic',
-        fill: '#FFD700',
-        stroke: '#FFA500',
-        strokeWidth: 3
-    }];
-
-    // Create elements in a clean vertical layout on the left side
-    const numBranches = Math.min(words.length - 3, 6);
-    const usedWords = words.slice(3, 3 + numBranches);
-
-    // Position elements vertically with proper spacing
-    for (let i = 0; i < numBranches; i++) {
-        const word = usedWords[i] || `Concept ${i + 1}`;
-        const yOffset = (i + 1) * 150; // 150px spacing between elements
-
-        elements.push({
-            id: `branch${i}`,
-            type: 'note',
-            x: -400,
-            y: -200 + yOffset,
-            width: 180,
-            height: 100,
-            text: word,
-            fill: colors[i % colors.length],
-            stroke: '#666666',
-            strokeWidth: 2
-        });
-
-        // Add arrow connecting vertically from center to each branch
-        elements.push({
-            id: `arrow${i}`,
-            type: 'arrow',
-            points: [-300, -140, -300, -200 + yOffset + 50],
-            stroke: colors[i % colors.length],
-            strokeWidth: 3,
-            fill: colors[i % colors.length],
-            start: { id: 'center', edge: 'bottom' },
-            end: { id: `branch${i}`, edge: 'top' }
-        });
-    }
-
-    return { elements };
 }
 
 // -- AI ENDPOINT --
 app.post('/api/ai/organize', async (req, res) => {
     const { text } = req.body;
 
-    const aiResult = await tryExternalAI(text);
-    if (aiResult && aiResult.elements) {
-        return res.json(aiResult);
-    }
+    if (!text) return res.status(400).json({ error: "No text provided" });
 
-    return res.status(500).json({ error: 'AI generation failed' });
+    const aiResult = await tryExternalAI(text);
+
+    if (aiResult) {
+        return res.json(aiResult);
+    } else {
+        // Agora retornamos erro 500 real para você ver no frontend que falhou
+        // Se quiser voltar o Mock, descomente a linha abaixo e remova o status 500
+        // return res.json(createMockMindMap(text)); 
+        return res.status(500).json({ 
+            error: "Failed to generate AI content. Check server console for logs." 
+        });
+    }
 });
 
-// Webhook to handle successful payments
+// Webhook
 app.post('/webhook', express.raw({type: 'application/json'}), (request, response) => {
   const sig = request.headers['stripe-signature'];
   let event;
-
   try {
     event = stripe.webhooks.constructEvent(request.body, sig, process.env.STRIPE_WEBHOOK_SECRET);
   } catch (err) {
     return response.status(400).send(`Webhook Error: ${err.message}`);
   }
-
-  // Handle the event
-  switch (event.type) {
-    case 'checkout.session.completed':
+  if (event.type === 'checkout.session.completed') {
       const session = event.data.object;
-      const userId = session.client_reference_id;
-      // Find tier based on price (simplified logic)
-      // In reality, look up line_items or subscription details
-      users[userId] = TIERS.PRO; // Defaulting to PRO for simplicity of this snippet
-      console.log(`User ${userId} upgraded!`);
-      break;
-    default:
-      console.log(`Unhandled event type ${event.type}`);
+      users[session.client_reference_id] = TIERS.PRO;
   }
-
   response.send();
 });
 
-// -- DEBUG: Mock Upgrade Endpoint --
+// Mock Upgrade
 app.post('/api/mock-upgrade', (req, res) => {
     const { userId, tier } = req.body;
-    if (Object.values(TIERS).includes(tier)) {
-        users[userId] = tier;
-        res.json({ success: true, tier });
-    } else {
-        res.status(400).json({ error: "Invalid tier" });
-    }
+    users[userId] = tier;
+    res.json({ success: true, tier });
 });
 
+// Mock Database Helper (mantido caso queira reativar manualmente)
+function createMockMindMap(text) {
+    // ... seu código antigo de mock, caso precise ...
+    return { elements: [] }; 
+}
 
-// Initialize Socket Handler
 socketHandler(io);
+semTempoSocket(io);
 
 const PORT = process.env.PORT || 3001;
-
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });

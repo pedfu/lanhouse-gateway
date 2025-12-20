@@ -1810,60 +1810,76 @@ const Whiteboard = ({ roomId, user }) => {
           const data = await res.json();
           
           if (data.elements) {
-              // Separate elements and arrows for better positioning
-              const elementsOnly = data.elements.filter(el => el.type !== 'arrow');
-              const arrowsOnly = data.elements.filter(el => el.type === 'arrow');
+              // Use AI-provided elements with their coordinates
+              // Adjust coordinates relative to the original element position
+              const baseX = originalEl.x;
+              const baseY = originalEl.y + (originalEl.height || 50) + 50;
 
-              // Force correct positioning regardless of AI response
-              const baseX = originalEl.x - 400; // Start from left of original element
-              const startY = originalEl.y + (originalEl.height || 50) + 50;
-              const verticalSpacing = 180; // Fixed spacing between elements
+              // First pass: ensure all elements have unique IDs
+              const elementsWithIds = data.elements.map((el, index) => ({
+                  ...el,
+                  id: el.id || `ai_elem_${index}_${Date.now()}`
+              }));
 
-              // Position elements in perfect vertical alignment
-              const positionedElements = elementsOnly.map((el, index) => {
-                  // Calculate optimal size first
-                  let optimalSize = { width: el.width || 120, height: el.height || 80 };
+              // Create a map of old IDs to new IDs for arrow references
+              const idMap = {};
+              elementsWithIds.forEach(el => {
+                  if (el.id) {
+                      idMap[el.id] = el.id; // Keep original ID if valid
+                  }
+              });
+
+              // Separate elements and arrows for processing
+              const nonArrowElements = elementsWithIds.filter(el => el.type !== 'arrow');
+              const arrowElements = elementsWithIds.filter(el => el.type === 'arrow');
+
+              // Process non-arrow elements first
+              const processedElements = nonArrowElements.map((el) => {
+                  // Calculate optimal size if needed
+                  let optimalSize = { width: el.width || 200, height: el.height || 100 };
                   if (el.text && el.text.trim()) {
                       const fontSize = el.fontSize || 16;
                       optimalSize = calculateOptimalSize(el.text, el.type, fontSize);
                   }
 
-                  // Force perfect positioning
-                  const positionedElement = {
+                  return {
                       ...el,
-                      x: baseX, // All elements at same X position
-                      y: startY + (index * verticalSpacing), // Perfect vertical spacing
-                      width: Math.max(optimalSize.width, 200), // Minimum width
-                      height: Math.max(optimalSize.height, 100) // Minimum height
+                      // Use AI coordinates but offset from original element
+                      x: (el.x || 0) + baseX,
+                      y: (el.y || 0) + baseY,
+                      width: Math.max(optimalSize.width, el.width || 200),
+                      height: Math.max(optimalSize.height, el.height || 100),
+                      // Ensure required properties
+                      stroke: el.stroke || '#666666',
+                      strokeWidth: el.strokeWidth || 2,
+                      fill: el.fill || '#E8F5E9',
+                      fontSize: el.fontSize || 16,
+                      rotation: el.rotation || 0
                   };
-
-                  return positionedElement;
               });
 
-              // Create perfect arrows between consecutive elements
-              const perfectArrows = [];
-              for (let i = 0; i < positionedElements.length - 1; i++) {
-                  const currentElement = positionedElements[i];
-                  const nextElement = positionedElements[i + 1];
+              // Process arrows after elements (so IDs exist)
+              const processedArrows = arrowElements.map((el) => {
+                  // Update start/end IDs if they were remapped
+                  const startId = el.start?.id ? (idMap[el.start.id] || el.start.id) : null;
+                  const endId = el.end?.id ? (idMap[el.end.id] || el.end.id) : null;
 
-                  const arrowX = baseX - 100; // Arrow line 100px to the left
-                  const arrowStartY = currentElement.y + currentElement.height;
-                  const arrowEndY = nextElement.y;
+                  return {
+                      ...el,
+                      stroke: el.stroke || '#666666',
+                      strokeWidth: el.strokeWidth || 3,
+                      fill: el.fill || el.stroke || '#666666',
+                      // Update start/end with correct IDs
+                      start: startId ? { id: startId, edge: el.start?.edge || 'bottom' } : null,
+                      end: endId ? { id: endId, edge: el.end?.edge || 'top' } : null,
+                      // Arrows will calculate points dynamically from start/end
+                      // If points are provided, use them; otherwise they'll be calculated
+                      points: el.points || [0, 0, 0, 0]
+                  };
+              });
 
-                  perfectArrows.push({
-                      id: `perfect_arrow_${i}`,
-                      type: 'arrow',
-                      points: [arrowX, arrowStartY, arrowX, arrowEndY],
-                      stroke: '#666666',
-                      strokeWidth: 3,
-                      fill: '#666666',
-                      start: { id: currentElement.id, edge: 'bottom' },
-                      end: { id: nextElement.id, edge: 'top' }
-                  });
-              }
-
-              // Combine elements and perfect arrows (ignore AI arrows)
-              const adjustedElements = [...positionedElements, ...perfectArrows];
+              // Combine elements and arrows (elements first, then arrows)
+              const adjustedElements = [...processedElements, ...processedArrows];
               
               // Remove the original text element
               setElements(prev => {
