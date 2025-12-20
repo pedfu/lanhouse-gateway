@@ -235,6 +235,20 @@ module.exports = (io, gameRooms) => {
       socket.to(roomCode).emit('new_stroke', stroke);
     });
 
+    socket.on('undo_stroke', ({ roomCode }) => {
+      const room = gameRooms[roomCode];
+      if (!room || room.status !== 'DRAWING') return;
+      if (room.currentDrawerId !== getUserId(socket)) return;
+
+      if (room.strokes.length > 0) {
+          room.strokes.pop();
+          // Broadcast full state or specific undo event?
+          // Broadcasting full state is safer to ensure sync
+          // Or emit 'undo_last_stroke'
+          rabiscoNamespace.to(roomCode).emit('stroke_undone');
+      }
+    });
+
     socket.on('clear_canvas', ({ roomCode }) => {
       const room = gameRooms[roomCode];
       if (!room || room.currentDrawerId !== getUserId(socket)) return;
@@ -259,16 +273,38 @@ module.exports = (io, gameRooms) => {
           // Correct guess!
           handleCorrectGuess(room, player);
           return; // Don't show message in chat to avoid spoiling, show "Guessed correctly!"
-        } else if (cleanWord && similarity(cleanMessage, cleanWord) > 0.8) {
-           // Close call
-           socket.emit('chat_message', { 
-             id: Date.now(), 
-             text: `Está perto!`, 
-             author: 'Sistema', 
-             type: 'system-near' 
-           });
-           // Show original message? Maybe not if it's too close.
-           // Gartic shows message usually unless it's exact match.
+        } else {
+           // Check for close guess
+           // 1. High similarity (Levenshtein)
+           // 2. Word contained in message (e.g. "is it apple?") -> actually we usually want exact word, but Gartic checks if you typed ALMOST the word.
+           // Let's stick to:
+           // - Similarity > 0.75
+           // - Or if the word is short (>3 chars) and the message contains the word or vice versa? No, that reveals it.
+           // - Just Levenshtein for typos.
+           
+           const sim = similarity(cleanMessage, cleanWord);
+           
+           // Check if substring (e.g. user typed "caval" for "cavalo")
+           // Only if word is long enough
+           let isSubstring = false;
+           if (cleanWord.length >= 4 && cleanWord.includes(cleanMessage) && cleanMessage.length >= cleanWord.length - 2) {
+               isSubstring = true;
+           }
+
+           if (sim > 0.75 || isSubstring) {
+               // Notify ONLY this user
+               socket.emit('chat_message', { 
+                 id: Date.now(), 
+                 text: `Está perto!`, 
+                 author: 'Sistema', 
+                 type: 'system-near' 
+               });
+               
+               // Also show the message to everyone? 
+               // If it's close, usually we show it but tell the user they are close.
+               // Or we can hide it from others if it's REALLY close to avoid spoiling.
+               // Gartic: Shows message + "Está perto" toast.
+           }
         }
       }
 
@@ -423,17 +459,48 @@ module.exports = (io, gameRooms) => {
       if (room.timeLeft <= 0) {
         clearInterval(room.timer);
         if (room.status === 'CHOOSING_WORD') {
-            // Auto choose
-            room.currentWord = room.wordOptions[0].text;
-            room.status = 'DRAWING';
-            room.timeLeft = GAME_CONFIG.DRAW_TIME;
-            startTimer(roomCode);
+            // Player fell asleep: Skip Turn
+            handleSkipTurn(room);
         } else if (room.status === 'DRAWING') {
             endTurn(room);
         }
         broadcastState(roomCode);
       }
     }, 1000);
+  }
+
+  function handleSkipTurn(room) {
+      // Notify everyone
+      rabiscoNamespace.to(room.code).emit('chat_message', {
+          id: Date.now(),
+          type: 'system-error',
+          text: 'Jogador dormiu no ponto e perdeu a vez!',
+          author: 'Sistema'
+      });
+
+      // Move to next drawer without scoring or revealing (since nothing to reveal)
+      const nextPlayer = getNextDrawer(room);
+      
+      // Check for game end conditions
+      const winner = room.players.find(p => p.score >= room.maxScore);
+      if (winner || room.round > room.maxRounds) {
+           room.status = 'GAME_END';
+           broadcastState(room.code);
+           return;
+      }
+
+      // Set up next turn
+      room.currentDrawerId = nextPlayer.id;
+      room.status = 'CHOOSING_WORD';
+      room.wordOptions = getRandomWords(3);
+      room.timeLeft = GAME_CONFIG.WORD_SELECTION_TIME;
+      room.strokes = [];
+      room.guessedPlayers = [];
+      room.sabotagesActive = {};
+      room.lengthRevealed = false;
+      
+      startTimer(room.code);
+      broadcastState(room.code);
   }
 
   function endTurn(room) {

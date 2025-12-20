@@ -27,37 +27,40 @@ export default function LobbyMenu({
     saveAvatarSeed 
 }) {
     return (
-      <div className={`min-h-screen ${THEME.bg} flex items-center justify-center p-4 font-sans`}>
+      <div className={`min-h-screen ${THEME.bg} flex items-center justify-center p-4 font-sans overflow-hidden`}>
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
-             <div className="absolute top-[-20%] right-[-10%] w-[60%] h-[60%] bg-cyan-600 rounded-full blur-[150px] opacity-10"></div>
+             <div className="absolute top-[-20%] right-[-10%] w-[60%] h-[60%] bg-cyan-400 rounded-full blur-[120px] opacity-20 animate-pulse"></div>
+             <div className="absolute bottom-[-20%] left-[-10%] w-[60%] h-[60%] bg-fuchsia-400 rounded-full blur-[120px] opacity-20 animate-pulse"></div>
         </div>
 
         <div className="max-w-md w-full space-y-8 text-center relative z-10">
           <div>
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-slate-900 border border-fuchsia-500 text-fuchsia-400 mb-4">
-                <Radio size={24} />
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white border-2 border-slate-100 shadow-xl text-fuchsia-500 mb-4 transform hover:scale-110 transition-transform duration-300">
+                <Radio size={32} className="drop-shadow-sm" />
             </div>
-            <h1 className="text-4xl font-black mb-2 text-slate-900">Olá, <span className="text-fuchsia-600">{nickname}</span></h1>
-            <p className="text-xs text-slate-500 font-mono">{user?.email}</p>
+            <h1 className="text-5xl font-black mb-2 text-slate-900 tracking-tight">Olá, <span className="text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-500 to-cyan-500">{nickname}</span></h1>
+            <p className="text-sm text-slate-400 font-bold uppercase tracking-widest">{user?.email}</p>
           </div>
           
-          <Card className={`space-y-6 ${THEME.paper} border-2 border-slate-200 text-slate-900 shadow-xl`}>
+          <Card className={`space-y-6 ${THEME.paper} border-2 border-slate-100 text-slate-900 shadow-2xl rounded-[2.5rem]`}>
             <div className="flex justify-center mb-4 relative">
-              <div className={`w-24 h-24 bg-white rounded-full flex items-center justify-center border-4 ${isVip ? 'border-yellow-500' : 'border-fuchsia-500'} overflow-hidden relative transition-all cursor-pointer shadow-[0_0_20px_rgba(232,121,249,0.3)]`} onClick={() => setShowAvatarSelector(true)}>
-                 <img src={`https://api.dicebear.com/7.x/notionists/svg?seed=${avatarSeed}`} alt="avatar" />
-                 <button onClick={(e) => { e.stopPropagation(); setShowAvatarSelector(true); }} className="absolute bottom-0 right-0 bg-white p-1.5 border border-fuchsia-500 rounded-full hover:bg-slate-50 text-fuchsia-600"><Palette size={14}/></button>
+              <div className={`w-32 h-32 bg-white rounded-[2rem] flex items-center justify-center border-4 ${isVip ? 'border-yellow-400' : 'border-fuchsia-400'} overflow-hidden relative transition-all cursor-pointer shadow-xl hover:shadow-2xl hover:scale-105 group`} onClick={() => setShowAvatarSelector(true)}>
+                 <img src={`https://api.dicebear.com/7.x/notionists/svg?seed=${avatarSeed}`} alt="avatar" className="w-full h-full object-cover" />
+                 <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
+                    <button onClick={(e) => { e.stopPropagation(); setShowAvatarSelector(true); }} className="bg-white p-2 border-2 border-fuchsia-400 rounded-xl shadow-lg text-fuchsia-600 opacity-0 group-hover:opacity-100 transform translate-y-2 group-hover:translate-y-0 transition-all"><Palette size={20}/></button>
+                 </div>
               </div>
             </div>
 
-            <div className="space-y-2 bg-slate-50 p-4 rounded border border-slate-200">
-              <p className="text-xs font-bold text-fuchsia-600 mb-2 uppercase tracking-wider">Sua Identidade</p>
+            <div className="space-y-2 bg-slate-50 p-6 rounded-3xl border-2 border-slate-100">
+              <p className="text-xs font-black text-slate-400 mb-2 uppercase tracking-widest text-left pl-2">Sua Identidade</p>
               <div className="flex gap-2">
                 <input 
                   value={nickname} 
                   onChange={(e) => setNickname(e.target.value)} 
                   placeholder="Seu Nome" 
                   maxLength={20}
-                  className={`flex-1 p-2 rounded border-2 outline-none transition-all ${THEME.input} focus:border-fuchsia-500`}
+                  className={`flex-1 ${THEME.input}`}
                 />
                 <button 
                   onClick={async () => {
@@ -66,19 +69,19 @@ export default function LobbyMenu({
                     }
                   }}
                   disabled={!nickname.trim()}
-                  className={`px-4 font-bold rounded uppercase text-sm transition-all ${THEME.buttonSecondary}`}
+                  className={`px-6 font-black rounded-2xl uppercase text-sm transition-all ${THEME.buttonSecondary}`}
                 >
                   Salvar
                 </button>
               </div>
-              <p className="text-xs text-slate-600 text-right">{nickname.length}/20</p>
+              <p className="text-xs text-slate-400 font-bold text-right pr-2">{nickname.length}/20</p>
             </div>
               
-            <div className="pt-4 border-t-2 border-slate-700 space-y-4">
+            <div className="pt-6 border-t-2 border-slate-100 space-y-4">
               <button 
                 onClick={createRoom} 
                 disabled={!nickname.trim()}
-                className={`w-full py-4 font-bold rounded uppercase tracking-widest text-lg transition-all ${THEME.button} shadow-lg shadow-cyan-900/20`}
+                className={`w-full py-4 font-black rounded-2xl uppercase tracking-widest text-lg transition-all ${THEME.button}`}
               >
                 Criar Nova Sala
               </button>
@@ -89,32 +92,32 @@ export default function LobbyMenu({
                   onChange={(e) => setRoomCode(e.target.value.toUpperCase())} 
                   placeholder="CÓDIGO" 
                   maxLength={6}
-                  className={`flex-1 p-3 rounded border-2 outline-none text-center font-mono tracking-widest text-xl transition-all ${THEME.input} focus:border-cyan-500 uppercase`}
+                  className={`flex-1 text-center font-mono tracking-widest text-2xl uppercase ${THEME.input} focus:border-cyan-500`}
                 />
                 <button 
                   onClick={joinRoom}
                   disabled={!nickname.trim() || !roomCode.trim()}
-                  className={`px-6 font-bold rounded uppercase tracking-wider transition-all ${THEME.buttonSecondary}`}
+                  className={`px-8 font-black rounded-2xl uppercase tracking-wider transition-all ${THEME.buttonSecondary}`}
                 >
                   Entrar
                 </button>
               </div>
               
               {error && (
-                <div className="bg-red-900/30 border-2 border-red-500/50 p-3 rounded animate-pulse">
-                  <p className="text-red-400 text-sm font-bold">{error}</p>
+                <div className="bg-red-50 border-2 border-red-200 p-4 rounded-2xl animate-bounce">
+                  <p className="text-red-500 text-sm font-black">{error}</p>
                 </div>
               )}
             </div>
             
             <div className="flex gap-2 pt-2">
-              <button onClick={() => setShowTutorial(true)} className="text-xs text-slate-500 underline hover:text-cyan-400 transition-colors flex items-center justify-center gap-1 flex-1">
-                <Activity size={12}/> Como Jogar
+              <button onClick={() => setShowTutorial(true)} className="text-xs text-slate-400 hover:text-cyan-500 font-bold transition-colors flex items-center justify-center gap-1 flex-1">
+                <Activity size={14}/> Como Jogar
               </button>
             </div>
 
-            <div className="pt-4 border-t-2 border-slate-700">
-              <button onClick={handleLogout} className="w-full py-2 text-xs font-bold text-red-400 hover:text-red-300 hover:bg-red-900/20 rounded transition-colors">
+            <div className="pt-4 border-t-2 border-slate-100">
+              <button onClick={handleLogout} className="w-full py-3 text-xs font-black text-red-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors">
                 Sair da Frequência
               </button>
             </div>
