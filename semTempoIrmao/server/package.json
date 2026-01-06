@@ -1,0 +1,18 @@
+{
+  "name": "semtempoirmao-server",
+  "version": "0.1.0",
+  "description": "Socket namespace handler for Sem Tempo Irmão (integrated with gaio/server).",
+  "main": "index.js",
+  "type": "commonjs",
+  "license": "MIT",
+  "scripts": {
+    "start": "node index.js",
+    "lint": "echo \"No lint configured\""
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "socket.io": "^4.6.1"
+  }
+}
+
