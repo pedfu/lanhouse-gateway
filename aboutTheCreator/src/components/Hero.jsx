@@ -15,7 +15,7 @@ export default function Hero() {
             playsInline
             className="w-full h-full object-cover opacity-60"
          >
-            <source src="/video_fundo.mp4" type="video/mp4" />
+            <source src={`${import.meta.env.BASE_URL}video_fundo.mp4`} type="video/mp4" />
          </video>
       </div>
       
