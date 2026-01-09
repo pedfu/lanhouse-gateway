@@ -15,6 +15,7 @@
     "start:know": "cd knowme && cross-env PORT=3015 PUBLIC_URL=/knowme npm start",
     "start:rabi": "cd rabisco && cross-env PORT=3016 PUBLIC_URL=/rabisco npm start",
     "start:semt": "cd semTempoIrmao && npm run dev",
+    "build:vercel": "node scripts/build-vercel.js",
     "install:all": "npm install && cd aboutTheCreator && npm install && cd ../gaio && npm install && cd ../iconografia && npm install && cd ../inkspiracy && npm install && cd ../knowme && npm install && cd ../rabisco && npm install && cd ../semTempoIrmao && npm install && cd ../servers/main && npm install && cd ../gaio && npm install && cd ../semTempoIrmao && npm install"
   },
   "dependencies": {

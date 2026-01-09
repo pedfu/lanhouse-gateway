@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "public": false,
+  "rewrites": [
+    { "source": "/aboutTheCreator/(.*)", "destination": "/aboutTheCreator/index.html" },
+    { "source": "/gaio/(.*)", "destination": "/gaio/index.html" },
+    { "source": "/semTempoIrmao/(.*)", "destination": "/semTempoIrmao/index.html" },
+    { "source": "/iconografia/(.*)", "destination": "/iconografia/index.html" },
+    { "source": "/inkspiracy/(.*)", "destination": "/inkspiracy/index.html" },
+    { "source": "/knowme/(.*)", "destination": "/knowme/index.html" },
+    { "source": "/rabisco/(.*)", "destination": "/rabisco/index.html" }
+  ]
+}
