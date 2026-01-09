@@ -14,7 +14,7 @@ export const GameProvider = ({ children }) => {
 
     useEffect(() => {
         // Connect to the specific namespace
-        const newSocket = io('http://localhost:3002/semTempoIrmao', {
+        const newSocket = io(import.meta.env.VITE_SERVER_URL || 'http://localhost:3009/semTempoIrmao', {
             transports: ['websocket'],
             autoConnect: true
         });
