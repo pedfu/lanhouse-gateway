@@ -5,20 +5,21 @@
   "scripts": {
     "start": "node gateway.js",
     "dev": "concurrently \"npm run start\" \"npm run start:server\" \"npm run start:gaio-server\" \"npm run start:semt-server\" \"npm run start:about\" \"npm run start:gaio\" \"npm run start:icon\" \"npm run start:inks\" \"npm run start:know\" \"npm run start:rabi\" \"npm run start:semt\"",
-    "start:server": "cd server && PORT=3001 node index.js",
-    "start:gaio-server": "cd gaio/server && PORT=3008 node index.js",
-    "start:semt-server": "cd semTempoIrmao/server && PORT=3009 node index.js",
+    "start:server": "cd servers/main && cross-env PORT=3001 node index.js",
+    "start:gaio-server": "cd servers/gaio && cross-env PORT=3008 node index.js",
+    "start:semt-server": "cd servers/semTempoIrmao && cross-env PORT=3009 node index.js",
     "start:about": "cd aboutTheCreator && npm run dev",
-    "start:gaio": "cd gaio/client && npm run dev",
-    "start:icon": "cd iconografia && npm start",
-    "start:inks": "cd inkspiracy && npm start",
-    "start:know": "cd knowme && npm start",
-    "start:rabi": "cd rabisco && npm start",
-    "start:semt": "cd semTempoIrmao/client && npm run dev",
-    "install:all": "npm install && cd aboutTheCreator && npm install && cd ../gaio/client && npm install && cd ../../iconografia && npm install && cd ../inkspiracy && npm install && cd ../knowme && npm install && cd ../rabisco && npm install && cd ../semTempoIrmao/client && npm install && cd ../../server && npm install && cd ../gaio/server && npm install && cd ../../semTempoIrmao/server && npm install"
+    "start:gaio": "cd gaio && npm run dev",
+    "start:icon": "cd iconografia && cross-env PORT=3013 PUBLIC_URL=/iconografia npm start",
+    "start:inks": "cd inkspiracy && cross-env PORT=3014 PUBLIC_URL=/inkspiracy npm start",
+    "start:know": "cd knowme && cross-env PORT=3015 PUBLIC_URL=/knowme npm start",
+    "start:rabi": "cd rabisco && cross-env PORT=3016 PUBLIC_URL=/rabisco npm start",
+    "start:semt": "cd semTempoIrmao && npm run dev",
+    "install:all": "npm install && cd aboutTheCreator && npm install && cd ../gaio && npm install && cd ../iconografia && npm install && cd ../inkspiracy && npm install && cd ../knowme && npm install && cd ../rabisco && npm install && cd ../semTempoIrmao && npm install && cd ../servers/main && npm install && cd ../gaio && npm install && cd ../semTempoIrmao && npm install"
   },
   "dependencies": {
     "concurrently": "^8.2.2",
+    "cross-env": "^7.0.3",
     "express": "^4.18.2",
     "http-proxy-middleware": "^2.0.6"
   }

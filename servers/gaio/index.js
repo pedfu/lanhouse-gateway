@@ -7,7 +7,7 @@ const axios = require('axios');
 const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
 
 const socketHandler = require('./socket/socketHandler');
-const semTempoSocket = require('../semTempoIrmao/server/socket');
+const semTempoSocket = require('../semTempoIrmao/socket');
 
 const app = express();
 app.use(cors());

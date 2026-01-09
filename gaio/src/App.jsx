@@ -34,7 +34,7 @@ function App() {
   if (!user) return <div className="flex items-center justify-center h-screen">Loading...</div>;
 
   return (
-    <Router>
+    <Router basename="/gaio">
         <Routes>
             <Route path="/" element={<Dashboard user={user} />} />
             <Route path="/board/:roomId" element={<BoardWrapper user={user} />} />
