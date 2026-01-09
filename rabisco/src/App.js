@@ -115,8 +115,29 @@ export default function Rabisco() {
     });
     
     socket.on('drawer_data', (data) => {
+        // Decrypt data helper
+        const decrypt = (encoded) => {
+            if (!encoded) return encoded;
+            try {
+                // Decode base64 then URI component to handle UTF-8 correctly
+                return decodeURIComponent(atob(encoded));
+            } catch (e) {
+                console.error("Error decrypting word", e);
+                return encoded;
+            }
+        };
+
+        let decryptedData = { ...data };
+        if (data.word) decryptedData.word = decrypt(data.word);
+        if (data.options) {
+            decryptedData.options = data.options.map(opt => ({
+                ...opt,
+                text: decrypt(opt.text)
+            }));
+        }
+
         // Update user state with private data
-        setUser(prev => ({ ...prev, drawerData: data }));
+        setUser(prev => ({ ...prev, drawerData: decryptedData }));
     });
 
     socket.on('error', (data) => {
@@ -353,9 +374,9 @@ export default function Rabisco() {
     }
   };
 
-  const startGame = async (maxScore) => {
+  const startGame = async (maxScore, theme) => {
     if (players.length < 2) return setError("Mínimo de 2 jogadores."); 
-    socket.emit('start_game', { roomCode, maxScore });
+    socket.emit('start_game', { roomCode, maxScore, theme });
   };
 
 
@@ -445,6 +466,7 @@ export default function Rabisco() {
                 gameState={gameState}
                 user={user}
                 roomCode={roomCode}
+                onLeave={leaveGame}
              />
         )}
 

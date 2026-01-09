@@ -11,6 +11,20 @@ export default function Lobby({
     startGame
 }) {
     const [maxScore, setMaxScore] = useState(120);
+    const [selectedTheme, setSelectedTheme] = useState('Geral');
+
+    const THEMES = [
+        "Geral",
+        "Objeto",
+        "Filme/Série",
+        "Comida",
+        "Lugares",
+        "Verbos",
+        "Esportes",
+        "Animais",
+        "Música",
+        "Profissões"
+    ];
 
     return (
         <div className="flex-1 flex flex-col gap-6 max-w-4xl mx-auto w-full p-4 font-['Patrick_Hand']">
@@ -60,6 +74,19 @@ export default function Lobby({
                                 step="10"
                             />
                         </div>
+
+                        <div className="flex items-center gap-2">
+                            <label className="text-lg font-bold text-slate-900">Tema:</label>
+                            <select
+                                value={selectedTheme}
+                                onChange={(e) => setSelectedTheme(e.target.value)}
+                                className="px-3 py-1 border-2 border-black rounded-lg font-bold text-lg text-black focus:bg-yellow-50 outline-none"
+                            >
+                                {THEMES.map(t => (
+                                    <option key={t} value={t}>{t}</option>
+                                ))}
+                            </select>
+                        </div>
                     </div>
                 </div>
             )}
@@ -99,7 +126,7 @@ export default function Lobby({
 
             <div className="mt-auto flex flex-col items-center justify-center py-8 gap-4">
               {gameState.hostId === user?.uid ? (
-                <Button onClick={() => startGame(maxScore)} disabled={players.length < 2} className="w-full max-w-md text-2xl py-6 font-black tracking-widest bg-black hover:bg-slate-800 text-white shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-1 transition-all border-none flex items-center justify-center gap-3 rounded-2xl btn-sketch transform rotate-1">
+                <Button onClick={() => startGame(maxScore, selectedTheme)} disabled={players.length < 2} className="w-full max-w-md text-2xl py-6 font-black tracking-widest bg-black hover:bg-slate-800 text-white shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-1 transition-all border-none flex items-center justify-center gap-3 rounded-2xl btn-sketch transform rotate-1">
                    <Play fill="currentColor" size={24} /> INICIAR PARTIDA
                 </Button>
               ) : (

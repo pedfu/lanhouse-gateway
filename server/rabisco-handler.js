@@ -1,4 +1,16 @@
-const words = require('./words');
+const words = require('./rabisco-words');
+
+// Simple obfuscation/encryption for the client
+const encrypt = (text) => {
+  if (!text) return text;
+  // Use encodeURIComponent to handle UTF-8 characters properly before Base64
+  return Buffer.from(encodeURIComponent(text)).toString('base64');
+};
+
+const normalizeText = (text) => {
+    if (!text) return "";
+    return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+};
 
 module.exports = (io, gameRooms) => {
   const rabiscoNamespace = io.of('/rabisco');
@@ -25,9 +37,22 @@ module.exports = (io, gameRooms) => {
     }
   };
 
-  const getRandomWords = (count = 3) => {
-    const shuffled = [...words].sort(() => 0.5 - Math.random());
-    return shuffled.slice(0, count);
+  const getRandomWords = (count = 3, theme = 'Geral') => {
+    // Fisher-Yates Shuffle
+    let filtered = [...words];
+    
+    // Normalizing theme check (Geral includes everything)
+    if (theme && theme !== 'Geral') {
+        filtered = words.filter(w => w.category === theme);
+        // Fallback if category has few words (shouldn't happen with our list but good for safety)
+        if (filtered.length < count) filtered = [...words];
+    }
+
+    for (let i = filtered.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [filtered[i], filtered[j]] = [filtered[j], filtered[i]];
+    }
+    return filtered.slice(0, count);
   };
 
   const generateRoomCode = () => {
@@ -119,11 +144,12 @@ module.exports = (io, gameRooms) => {
       broadcastState(roomCode);
     });
 
-    socket.on('start_game', ({ roomCode, maxScore }) => {
+    socket.on('start_game', ({ roomCode, maxScore, theme }) => {
       const room = gameRooms[roomCode];
       if (!room || room.hostId !== getUserId(socket)) return;
 
       if (maxScore) room.maxScore = parseInt(maxScore);
+      room.theme = theme || 'Geral'; // Store theme
       
       room.status = 'CHOOSING_WORD';
       room.round = 1;
@@ -131,7 +157,7 @@ module.exports = (io, gameRooms) => {
       room.players.sort(() => 0.5 - Math.random());
       
       room.currentDrawerId = room.players[0].id;
-      room.wordOptions = getRandomWords(3);
+      room.wordOptions = getRandomWords(3, room.theme);
       room.timeLeft = GAME_CONFIG.WORD_SELECTION_TIME;
       
       startTimer(roomCode);
@@ -266,28 +292,26 @@ module.exports = (io, gameRooms) => {
 
       // Logic for guessing
       if (room.status === 'DRAWING' && userId !== room.currentDrawerId && !room.guessedPlayers.includes(userId)) {
-        const cleanMessage = message.trim().toLowerCase();
-        const cleanWord = room.currentWord ? room.currentWord.trim().toLowerCase() : '';
+        const messageText = message.trim();
+        const wordText = room.currentWord ? room.currentWord.trim() : '';
         
-        if (cleanMessage === cleanWord) {
+        const normalizedMessage = normalizeText(messageText);
+        const normalizedWord = normalizeText(wordText);
+        
+        if (normalizedMessage === normalizedWord) {
           // Correct guess!
           handleCorrectGuess(room, player);
           return; // Don't show message in chat to avoid spoiling, show "Guessed correctly!"
         } else {
            // Check for close guess
            // 1. High similarity (Levenshtein)
-           // 2. Word contained in message (e.g. "is it apple?") -> actually we usually want exact word, but Gartic checks if you typed ALMOST the word.
-           // Let's stick to:
-           // - Similarity > 0.75
-           // - Or if the word is short (>3 chars) and the message contains the word or vice versa? No, that reveals it.
-           // - Just Levenshtein for typos.
            
-           const sim = similarity(cleanMessage, cleanWord);
+           const sim = similarity(normalizedMessage, normalizedWord);
            
            // Check if substring (e.g. user typed "caval" for "cavalo")
            // Only if word is long enough
            let isSubstring = false;
-           if (cleanWord.length >= 4 && cleanWord.includes(cleanMessage) && cleanMessage.length >= cleanWord.length - 2) {
+           if (normalizedWord.length >= 4 && normalizedWord.includes(normalizedMessage) && normalizedMessage.length >= normalizedWord.length - 2) {
                isSubstring = true;
            }
 
@@ -492,7 +516,7 @@ module.exports = (io, gameRooms) => {
       // Set up next turn
       room.currentDrawerId = nextPlayer.id;
       room.status = 'CHOOSING_WORD';
-      room.wordOptions = getRandomWords(3);
+      room.wordOptions = getRandomWords(3, room.theme);
       room.timeLeft = GAME_CONFIG.WORD_SELECTION_TIME;
       room.strokes = [];
       room.guessedPlayers = [];
@@ -513,15 +537,14 @@ module.exports = (io, gameRooms) => {
     setTimeout(() => {
        // Prepare next turn
        const nextPlayer = getNextDrawer(room);
-       // Check for game end?
-       // Check if max score reached or rounds over
-       const winner = room.players.find(p => p.score >= room.maxScore);
-       if (winner || room.round > room.maxRounds) { // Logic for maxRounds is tricky with index reset
-          // Simply check if everyone drew this round? 
-          // Let's just use maxScore as main condition for now.
-       }
        
-       if (winner) {
+       // Check for game end conditions
+       // 1. Max Score reached
+       const winner = room.players.find(p => p.score >= room.maxScore);
+       // 2. Max Rounds reached (game ends when round exceeds maxRounds)
+       const isGameOver = winner || room.round > room.maxRounds;
+       
+       if (isGameOver) {
            room.status = 'GAME_END';
            broadcastState(room.code);
            return;
@@ -529,7 +552,7 @@ module.exports = (io, gameRooms) => {
 
        room.currentDrawerId = nextPlayer.id;
        room.status = 'CHOOSING_WORD';
-       room.wordOptions = getRandomWords(3);
+       room.wordOptions = getRandomWords(3, room.theme);
        room.timeLeft = GAME_CONFIG.WORD_SELECTION_TIME;
        room.strokes = [];
        room.guessedPlayers = [];
@@ -577,9 +600,16 @@ module.exports = (io, gameRooms) => {
     if (room.currentDrawerId) {
         const drawerSocketId = room.players.find(p => p.id === room.currentDrawerId)?.socketId;
         if (drawerSocketId) {
+            // Encrypt the words
+            const encryptedWord = encrypt(room.currentWord);
+            const encryptedOptions = room.wordOptions.map(opt => ({
+                ...opt,
+                text: encrypt(opt.text)
+            }));
+
             rabiscoNamespace.to(drawerSocketId).emit('drawer_data', {
-                word: room.currentWord,
-                options: room.wordOptions
+                word: encryptedWord,
+                options: encryptedOptions
             });
         }
     }

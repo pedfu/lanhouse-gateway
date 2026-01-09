@@ -3,9 +3,9 @@ import { socket } from '../../socket';
 import Canvas from './Canvas';
 import Chat from './Chat';
 import SabotageStore from './SabotageStore';
-import { Timer, PenTool, Crown } from 'lucide-react';
+import { Timer, PenTool, Crown, LogOut } from 'lucide-react';
 
-export default function Game({ gameState, user, roomCode }) {
+export default function Game({ gameState, user, roomCode, onLeave }) {
     const [localStrokes, setLocalStrokes] = useState([]);
     const [messages, setMessages] = useState([]);
     const [timeLeft, setTimeLeft] = useState(gameState.timeLeft || 0);
@@ -206,7 +206,13 @@ export default function Game({ gameState, user, roomCode }) {
                 </div>
 
                 <div className="flex gap-2">
-                    {/* Icons/Menu */}
+                    <button 
+                        onClick={onLeave}
+                        className="bg-red-500 text-white p-2 rounded-lg border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:translate-y-0.5 hover:shadow-none transition-all"
+                        title="Sair da Sala"
+                    >
+                        <LogOut size={20} />
+                    </button>
                 </div>
             </header>
 
@@ -285,6 +291,40 @@ export default function Game({ gameState, user, roomCode }) {
                             </div>
                         </div>
                     ) : null}
+
+                    {gameState.status === 'GAME_END' && (
+                        <div className="absolute inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center text-white overflow-y-auto">
+                            <div className="text-center p-8 w-full max-w-2xl">
+                                <h2 className="text-6xl font-black text-yellow-400 mb-2 animate-bounce">FIM DE JOGO!</h2>
+                                <p className="text-xl text-slate-400 mb-8 uppercase tracking-widest font-bold">Classificação Final</p>
+                                
+                                <div className="flex flex-col gap-4 mb-8">
+                                    {gameState.players.sort((a,b) => b.score - a.score).map((p, i) => (
+                                        <div key={p.id} className={`flex items-center gap-4 p-4 rounded-xl border-4 ${i===0 ? 'bg-yellow-500 border-white text-black transform scale-105 shadow-[0px_0px_20px_rgba(234,179,8,0.5)]' : 'bg-slate-800 border-slate-700'}`}>
+                                            <span className={`font-black text-3xl ${i===0 ? 'text-black' : 'text-slate-500'}`}>#{i+1}</span>
+                                            <img src={`https://api.dicebear.com/7.x/notionists/svg?seed=${p.avatar}`} className="w-16 h-16 rounded-full bg-white border-2 border-black" />
+                                            <div className="text-left flex-1 min-w-0">
+                                                <div className="font-bold text-2xl truncate">{p.nickname}</div>
+                                                {i===0 && <div className="text-xs font-black uppercase tracking-widest bg-black text-yellow-500 inline-block px-2 py-0.5 rounded-full">Vencedor</div>}
+                                            </div>
+                                            <div className="text-right">
+                                                <span className="font-black text-4xl block leading-none">{p.score}</span>
+                                                <span className="text-xs font-bold opacity-70 uppercase">pontos</span>
+                                            </div>
+                                            {i===0 && <Crown size={40} className="text-black ml-2" />}
+                                        </div>
+                                    ))}
+                                </div>
+                                
+                                <button 
+                                    onClick={onLeave}
+                                    className="bg-white text-black font-black text-xl px-8 py-4 rounded-full hover:scale-105 hover:bg-slate-200 transition-all border-4 border-black shadow-[4px_4px_0px_0px_rgba(255,255,255,0.5)]"
+                                >
+                                    VOLTAR PARA O LOBBY
+                                </button>
+                            </div>
+                        </div>
+                    )}
 
                     {gameState.status === 'ROUND_END' && (
                         <div className="absolute inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center text-white">
